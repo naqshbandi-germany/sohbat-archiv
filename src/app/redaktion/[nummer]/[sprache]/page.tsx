@@ -1,0 +1,70 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { prisma } from '@/lib/prisma'
+import { anmeldungNoetig, darfSprache } from '@/lib/auth'
+import { TEXTE, datumLang, istSprache } from '@/lib/i18n'
+import { Editor } from './editor'
+
+const absaetze = (text: string) => text.split(/\n+/).map((z) => z.trim()).filter(Boolean)
+
+export async function generateMetadata({ params }: PageProps<'/redaktion/[nummer]/[sprache]'>) {
+  const { nummer, sprache } = await params
+  return { title: `${nummer} ${sprache.toUpperCase()}` }
+}
+
+export default async function Bearbeiten({ params }: PageProps<'/redaktion/[nummer]/[sprache]'>) {
+  const b = await anmeldungNoetig()
+  const { nummer, sprache } = await params
+  if (!istSprache(sprache)) notFound()
+  const s = await prisma.sohbat.findUnique({
+    where: { nummer },
+    include: {
+      sprecher: true, ort: true,
+      fassungen: {
+        include: {
+          kommentare: { orderBy: { erstelltAm: 'asc' }, include: { autor: { select: { name: true } } } },
+          versionen: { orderBy: { erstelltAm: 'desc' }, take: 12, select: { id: true, erstelltAm: true, notiz: true, autor: { select: { name: true } } } },
+          freigegebenVon: { select: { name: true } },
+        },
+      },
+    },
+  })
+  const f = s?.fassungen.find((x) => x.sprache === sprache)
+  if (!s || !f) notFound()
+  // Vorlage: Fassung in der Originalsprache (bzw. die erste andere freigegebene)
+  const quelle =
+    s.originalsprachen.map((o) => s.fassungen.find((x) => x.sprache === o && x.sprache !== sprache)).find(Boolean) ??
+    s.fassungen.find((x) => x.sprache !== sprache && x.status === 'FREIGEGEBEN') ?? null
+  const t = TEXTE.de
+
+  return (
+    <main className="breit">
+      <p className="back"><Link href="/redaktion">← Übersicht</Link></p>
+      <div className="meta">
+        <span className={`an an-k a-${s.anlass}`}>{t.anlaesse[s.anlass]}{s.anlassZusatz ? ` · ${s.anlassZusatz}` : ''}</span>
+        <span>{datumLang(s.datum, 'de')}</span>
+        <span>{s.sprecher.name}</span>
+        {s.ort && <span>{s.ort.name}</span>}
+        <span>Nr. {s.nummer}</span>
+        <span>Original: {s.originalsprachen.map((o) => t.sprachname[o as keyof typeof t.sprachname] ?? o).join(', ')}</span>
+      </div>
+      <Editor
+        fassungId={f.id}
+        sprache={sprache}
+        sprachname={t.sprachname[sprache]}
+        darf={darfSprache(b, sprache)}
+        status={f.status}
+        maschinell={f.maschinell}
+        stand={f.aktualisiertAm.toISOString()}
+        titel={f.titel}
+        absaetze={absaetze(f.text)}
+        quelle={quelle ? { sprache: quelle.sprache, sprachname: t.sprachname[quelle.sprache as keyof typeof t.sprachname] ?? quelle.sprache, titel: quelle.titel, absaetze: absaetze(quelle.text) } : null}
+        kommentare={f.kommentare.map((k) => ({ id: k.id, zitat: k.zitat, absatz: k.absatz, text: k.text, autor: k.autor?.name ?? 'Claude', erledigt: k.erledigt, datum: k.erstelltAm.toLocaleDateString('de-DE') }))}
+        versionen={f.versionen.map((v) => ({ id: v.id, wer: v.autor?.name ?? (v.notiz?.startsWith('Import') ? 'Import' : 'Claude'), wann: v.erstelltAm.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) }))}
+        freigabe={f.freigegebenAm ? `${f.freigegebenVon?.name ?? 'Import'}, ${f.freigegebenAm.toLocaleDateString('de-DE')}` : null}
+        andere={s.fassungen.filter((x) => x.sprache !== sprache).map((x) => ({ sprache: x.sprache, status: x.status }))}
+        nummer={s.nummer}
+      />
+    </main>
+  )
+}

@@ -1,0 +1,60 @@
+# Sohbat-Archiv
+
+Online-Archiv der verschriftlichten Sohbats in fünf Sprachen (DE, EN, TR, FR, IT): lesen, suchen, filtern, PDF herunterladen.
+Alle Texte und Dateien (PDF, Word, SRT) liegen gesichert in der Postgres-Datenbank.
+
+Technik: Next.js 16, Prisma 5, Postgres-Volltextsuche mit Wortstämmen je Sprache (`suche_konfig()` in der ersten Migration).
+
+## Lokal starten
+
+1. Docker Desktop starten, dann `docker compose up -d` (Postgres auf Port 5433).
+2. `npm install`, dann `npx prisma migrate dev`.
+3. Bestand übernehmen:
+   ```
+   python skripte/export_ordner.py "%USERPROFILE%\OneDrive\Dokumente\Sohbats" import-daten/ordner.json
+   npm run import -- import-daten/ordner.json
+   ```
+4. `npm run dev -- -p 3100`, dann http://localhost:3100
+
+## Umgebungsvariablen
+
+| Name | Art | Zweck |
+|---|---|---|
+| `DATABASE_URL` | **geheim** | Verbindung zur Postgres-Datenbank |
+| `UPLOAD_TOKEN` | **geheim** | Schlüssel, mit dem der Sohbat-Skill hochlädt (folgt) |
+
+## Aufbau
+
+- `prisma/schema.prisma`: Sohbat → Fassungen (je Sprache, mit Status Entwurf / in Prüfung / freigegeben, Versionen, Kommentaren) → Dateien → Schlagworte; Benutzer mit Rolle Admin oder Redakteur (pro Sprache).
+- `src/app/[lang]`: öffentliche Seiten (Archiv, Leseseite); `src/app/datei/[id]`: PDF-Download.
+- `skripte/export_ordner.py`: liest die Sohbat-Ordner mit `docx_lesen.py` aus dem Sohbat-Skill; `skripte/import.ts`: schreibt in die Datenbank.
+
+## Hinweise
+
+- **Neue Migrationen** immer mit `npx prisma migrate dev --create-only` anlegen und prüfen: Prisma kennt die generierte
+  Suchspalte `Fassung.suchtext` nicht und will sie sonst ändern. Diese Zeilen aus der Migration löschen.
+- **Titel, Video-Link, Dauer, Originalsprache und Anlass** der vorhandenen Sohbats stehen in `skripte/korrekturen.json`
+  (abgeglichen mit dem YouTube-Kanal); der Import wendet sie an. Vom Admin geprüfte Sohbats überschreibt er nicht.
+
+## Redaktion
+
+- Adresse: `/redaktion`. Zugang nur per Einladung, keine Selbstregistrierung.
+- Ersten Admin anlegen: `npm run admin -- "<E-Mail>" "<Name>" [Basis-URL]` gibt einen Einladungslink aus
+  (7 Tage gültig). Weitere Personen lädt ein Admin unter „Benutzer“ ein; den Link schickt er selbst.
+- Rollen: **Admin** (alle Sprachen, Benutzer), **Redaktion** (nur zugeordnete Sprachen bearbeiten und freigeben,
+  andere Sprachen nur lesen).
+- Status je Sprachfassung: Entwurf (von Claude) → In Prüfung (nach der ersten Korrektur) → Freigegeben (öffentlich).
+  Jede Speicherung ist eine eigene Version mit Name und Zeit.
+- Der Import übernimmt Entwürfe aus `bearbeitung/*_<sprache>_entwurf.docx` und `uebersetzungen/*_<sprache>.docx`
+  samt Word-Kommentaren, solange es die Sprache nicht schon freigegeben gibt und niemand daran gearbeitet hat.
+- **Admin-Prüfung** unter „Sohbats prüfen“: Datum, Anlass (mit genauem Anlass), Sprecher, Ort, Originalsprache,
+  Video und Dauer korrigieren und als geprüft markieren; Schlagwort-Vorschläge mit Textstelle bestätigen oder ablehnen.
+- **Schlagworte**: gepflegte Liste mit Bezeichnung in fünf Sprachen und Suchbegriffen (`skripte/schlagworte.json`,
+  danach im Admin unter „Schlagworte“). `npm run schlagworte` übernimmt neue Einträge und berechnet die Vorschläge;
+  der Import tut das am Ende automatisch. Themen, die in fast jeder Sohbat vorkommen, werden seltener vorgeschlagen.
+  Bestätigte und abgelehnte Schlagworte bleiben bei jeder Neuberechnung erhalten. Öffentlich erscheinen nur bestätigte.
+
+## Als Nächstes
+
+- Der Sohbat-Skill soll Übersetzungen mit Word-Kommentaren zu unsicheren Stellen liefern.
+- Upload-Schnittstelle für den Sohbat-Skill; Schlagwort-Liste in fünf Sprachen.

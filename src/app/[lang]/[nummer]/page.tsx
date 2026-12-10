@@ -1,0 +1,111 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { prisma } from '@/lib/prisma'
+import { alleEintraege, anzeigeSprache } from '@/lib/archiv'
+import { SPRACHEN, TEXTE, datumLang, istSprache, type Sprache } from '@/lib/i18n'
+import { SohbatText } from '@/components/sohbat-text'
+import { segen } from '@/components/segen'
+
+const laden = cache((nummer: string) =>
+  prisma.sohbat.findUnique({
+    where: { nummer },
+    include: {
+      sprecher: true, ort: true,
+      fassungen: { where: { status: 'FREIGEGEBEN' } },
+      dateien: { where: { art: 'PDF' }, select: { id: true, sprache: true, groesse: true, dateiname: true } },
+      schlagworte: { where: { bestaetigt: true }, include: { schlagwort: true } },
+    },
+  }),
+)
+
+export async function generateMetadata({ params }: PageProps<'/[lang]/[nummer]'>): Promise<Metadata> {
+  const { lang, nummer } = await params
+  const s = await laden(nummer)
+  if (!s || !istSprache(lang) || !s.fassungen.length) return {}
+  const f = s.fassungen.find((x) => x.sprache === lang) ?? s.fassungen[0]
+  return {
+    title: f.titel,
+    description: f.text.replace(/[#>*_]/g, '').slice(0, 160),
+    alternates: { languages: Object.fromEntries(s.fassungen.map((x) => [x.sprache, `/${x.sprache}/${nummer}`])) },
+  }
+}
+
+export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
+  const { lang, nummer } = await params
+  if (!istSprache(lang)) notFound()
+  const s = await laden(nummer)
+  if (!s || !s.fassungen.length) notFound()
+  const t = TEXTE[lang]
+  const titel = Object.fromEntries(s.fassungen.map((f) => [f.sprache, f.titel]))
+  const l = anzeigeSprache({ titel, originalsprachen: s.originalsprachen }, lang)
+  const f = s.fassungen.find((x) => x.sprache === l)!
+  const pdf = s.dateien.find((d) => d.sprache === l)
+  const andere = s.dateien.filter((d) => d !== pdf && d.sprache)
+
+  const meineTags = s.schlagworte.map((x) => x.schlagwort.slug)
+  const alle = await alleEintraege()
+  const aehnlich = alle
+    .filter((e) => e.nummer !== s.nummer)
+    .map((e) => ({ e, n: e.schlagworte.filter((x) => meineTags.includes(x.slug)).length * 2 + (e.sprecher.slug === s.sprecher.slug ? 0.5 : 0) + (e.anlass === s.anlass ? 0.3 : 0) }))
+    .sort((a, b) => b.n - a.n || +b.e.datum - +a.e.datum)
+    .slice(0, 4)
+
+  const datum = datumLang(s.datum, lang)
+  const zitat = `${s.sprecher.name}: „${f.titel}“, ${t.anlaesse[s.anlass]}${s.ort ? ', ' + s.ort.name : ''}, ${s.datum.getUTCDate()}.${s.datum.getUTCMonth() + 1}.${s.datum.getUTCFullYear()}. Sohbat-Archiv Nr. ${s.nummer}.`
+
+  return (
+    <main>
+      <p className="back"><Link href={`/${lang}`}>← {t.zurueck}</Link></p>
+      <div className="rd">
+        <article>
+          <div className="meta">
+            <span className={`an an-k a-${s.anlass}`}>{t.anlaesse[s.anlass]}{s.anlassZusatz ? ` · ${s.anlassZusatz}` : ''}</span>
+            <span>{datum}</span>
+            <span>{s.sprecher.name}</span>
+            {s.ort && <span>{s.ort.name}</span>}
+            <span>{t.original}: {s.originalsprachen.map((o) => t.sprachname[o as Sprache] ?? o).join(', ')}</span>
+          </div>
+          <h1 lang={l}>{segen(f.titel)}</h1>
+          {l !== lang && <p className="fb">{t.nochNicht(t.sprachname[lang])} · {t.angezeigt(t.sprachname[l as Sprache])}</p>}
+          {f.hinweis && <p className="hinweis" lang={l}>{f.hinweis}</p>}
+          <div className="tabs" role="group" aria-label={t.lesesprache}>
+            {SPRACHEN.map((x) => titel[x]
+              ? <Link key={x} href={`/${x}/${s.nummer}`} aria-current={x === l ? 'true' : undefined} hrefLang={x}>{t.sprachname[x]}</Link>
+              : <span key={x} className="aus" title={t.inArbeit}>{t.sprachname[x]} · {t.inArbeit}</span>)}
+          </div>
+          <div className="acts">
+            {pdf && <a className="btn" href={`/datei/${pdf.id}`}>{t.pdf} ({l.toUpperCase()}, {Math.round(pdf.groesse / 1024)} KB)</a>}
+            {andere.map((d) => <a key={d.id} className="btn g" href={`/datei/${d.id}`}>PDF {d.sprache!.toUpperCase()}</a>)}
+            {s.youtubeUrl && <a className="btn g" href={s.youtubeUrl}>{t.video}{s.dauerMinuten ? ` (${s.dauerMinuten} ${t.minuten})` : ''}</a>}
+          </div>
+          <SohbatText text={f.text} lang={l} />
+        </article>
+        <aside className="side">
+          {s.schlagworte.length > 0 && (
+            <section>
+              <h2>{t.schlagworte}</h2>
+              <div className="tags">{s.schlagworte.map(({ schlagwort: w }) => <Link key={w.slug} className="tag" href={`/${lang}?tag=${w.slug}`}>{w[lang]}</Link>)}</div>
+            </section>
+          )}
+          <section>
+            <h2>{t.aehnliche}</h2>
+            <ul className="rel">
+              {aehnlich.map(({ e }) => (
+                <li key={e.nummer}>
+                  <Link href={`/${lang}/${e.nummer}`}>{segen(e.titel[anzeigeSprache(e, lang)])}</Link>
+                  <small>{datumLang(e.datum, lang)} · {e.sprecher.name}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <h2>{t.zitieren}</h2>
+            <p className="cite">{zitat}</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  )
+}

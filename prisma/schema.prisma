@@ -1,0 +1,222 @@
+// Sohbat-Archiv: Sohbats mit ihren Sprachfassungen, Dateien (gesichert in der Datenbank) und Schlagworten.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Anlass der Sohbat: in der Liste fast so wichtig wie das Datum
+enum Anlass {
+  KHATM // Donnerstag
+  JUMA // Freitag
+  EID // Eid ul-Fitr, Eid ul-Adha
+  MAULID
+  HEILIGE_NACHT // z. B. Laylat al-Qadr, Laylat al-Miraj, Laylat al-Baraat
+  DHIKR // Großer Dhikr, monatlich
+  WINTERCAMP
+  SOMMERCAMP
+  SONSTIGES
+}
+
+// ENTWURF: von Claude übersetzt, mit Kommentaren, wartet auf Redaktion
+// IN_PRUEFUNG: ein Redakteur arbeitet daran
+// FREIGEGEBEN: öffentlich sichtbar
+enum FassungStatus {
+  ENTWURF
+  IN_PRUEFUNG
+  FREIGEGEBEN
+}
+
+enum Rolle {
+  ADMIN
+  REDAKTEUR
+}
+
+model Benutzer {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  name          String
+  rolle         Rolle            @default(REDAKTEUR)
+  // Sprachen, die ein Redakteur bearbeiten und freigeben darf (Admins: alle)
+  sprachen      String[]
+  passwortHash  String?
+  aktiv         Boolean          @default(true)
+  // Einladungslink zum Setzen des Passworts (gespeichert als SHA-256 des Tokens)
+  einladungHash String?          @unique
+  einladungBis  DateTime?
+  letzteAnmeldung DateTime?
+  erstelltAm    DateTime         @default(now())
+  sitzungen     Sitzung[]
+  versionen     FassungVersion[]
+  kommentare    Kommentar[]
+  freigaben     Fassung[]        @relation("Freigabe")
+}
+
+// Anmeldung: Cookie enthält das Token, die Datenbank nur seinen SHA-256
+model Sitzung {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  benutzerId String
+  benutzer   Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  ablauf     DateTime
+  erstelltAm DateTime @default(now())
+}
+
+enum DateiArt {
+  PDF
+  DOCX
+  SRT
+  SONSTIGES
+}
+
+model Sprecher {
+  id      String   @id @default(cuid())
+  slug    String   @unique
+  name    String
+  sohbats Sohbat[]
+}
+
+model Ort {
+  id      String   @id @default(cuid())
+  slug    String   @unique
+  name    String
+  sohbats Sohbat[]
+}
+
+model Sohbat {
+  // Nummer wie im Ordner: JJMMTT, bei zwei Sohbats am selben Tag mit Zusatz (z. B. 261205-dhikr)
+  nummer           String              @id
+  datum            DateTime            @db.Date
+  anlass           Anlass
+  // genauer Name des Anlasses, z. B. „Eid ul-Fitr“ oder „Laylat al-Qadr“
+  anlassZusatz     String?
+  sprecherId       String
+  sprecher         Sprecher            @relation(fields: [sprecherId], references: [id])
+  ortId            String?
+  ort              Ort?                @relation(fields: [ortId], references: [id])
+  // Sprachen der Sohbat selbst, z. B. ["de"] oder ["de", "en"]
+  originalsprachen String[]
+  youtubeUrl       String?
+  dauerMinuten     Int?
+  // Erst nach Prüfung durch den Admin sind Angaben und Schlagworte verbindlich
+  angabenGeprueft  Boolean             @default(false)
+  fassungen        Fassung[]
+  dateien          Datei[]
+  schlagworte      SohbatSchlagwort[]
+  erstelltAm       DateTime            @default(now())
+  aktualisiertAm   DateTime            @updatedAt
+
+  @@index([datum])
+}
+
+model Fassung {
+  id             String        @id @default(cuid())
+  sohbatNummer   String
+  sohbat         Sohbat        @relation(fields: [sohbatNummer], references: [nummer], onDelete: Cascade)
+  sprache        String // de, en, tr, fr, it
+  titel          String
+  // Kopfzeilen-Zusatz, z. B. „Abschrift des englischen Teils“
+  hinweis        String?
+  // Text in der Auszeichnung von docx_lesen.py: Absätze durch Leerzeile, "## " Zwischenüberschrift, "> " Zitat
+  text           String
+  status         FassungStatus @default(ENTWURF)
+  // true: von Claude übersetzt (nicht die vom Herausgeber geprüfte Abschrift)
+  maschinell     Boolean       @default(false)
+  freigegebenAm  DateTime?
+  freigegebenVonId String?
+  freigegebenVon Benutzer?     @relation("Freigabe", fields: [freigegebenVonId], references: [id])
+  // Volltextindex (generierte Spalte, siehe Migration), von Prisma nicht gelesen
+  suchtext       Unsupported("tsvector")?
+  kommentare     Kommentar[]
+  versionen      FassungVersion[]
+  erstelltAm     DateTime      @default(now())
+  aktualisiertAm DateTime      @updatedAt
+
+  @@unique([sohbatNummer, sprache])
+  @@index([suchtext], type: Gin)
+  @@index([status, sprache])
+}
+
+// Jede gespeicherte Änderung bleibt erhalten (wer, wann, was)
+model FassungVersion {
+  id         String    @id @default(cuid())
+  fassungId  String
+  fassung    Fassung   @relation(fields: [fassungId], references: [id], onDelete: Cascade)
+  titel      String
+  text       String
+  // null = Claude bzw. Import
+  autorId    String?
+  autor      Benutzer? @relation(fields: [autorId], references: [id])
+  notiz      String?
+  erstelltAm DateTime  @default(now())
+
+  @@index([fassungId, erstelltAm])
+}
+
+// Kommentare zur Fassung: von Claude (unsichere Stellen der Übersetzung) oder von Redakteuren
+model Kommentar {
+  id         String    @id @default(cuid())
+  fassungId  String
+  fassung    Fassung   @relation(fields: [fassungId], references: [id], onDelete: Cascade)
+  // kommentierte Textstelle (wörtlich), damit sie im Editor markiert werden kann
+  zitat      String?
+  // Absatznummer (ab 0), falls ein Redakteur einen Absatz kommentiert
+  absatz     Int?
+  text       String
+  // null = Claude
+  autorId    String?
+  autor      Benutzer? @relation(fields: [autorId], references: [id])
+  erledigt   Boolean   @default(false)
+  erstelltAm DateTime  @default(now())
+
+  @@index([fassungId, erledigt])
+}
+
+model Datei {
+  id           String   @id @default(cuid())
+  sohbatNummer String
+  sohbat       Sohbat   @relation(fields: [sohbatNummer], references: [nummer], onDelete: Cascade)
+  sprache      String?
+  art          DateiArt
+  dateiname    String
+  mimeTyp      String
+  groesse      Int
+  sha256       String
+  inhalt       Bytes
+  erstelltAm   DateTime @default(now())
+
+  @@unique([sohbatNummer, sha256])
+  @@index([sohbatNummer, art, sprache])
+}
+
+model Schlagwort {
+  id       String             @id @default(cuid())
+  slug     String             @unique
+  de       String
+  en       String
+  tr       String
+  fr       String
+  it       String
+  // Wortanfänge, an denen der Begriff im Text erkannt wird (alle Sprachen), z. B. „zikir“, „dhikr“, „gedenken“
+  synonyme String[]
+  sohbats  SohbatSchlagwort[]
+}
+
+model SohbatSchlagwort {
+  sohbatNummer String
+  sohbat       Sohbat     @relation(fields: [sohbatNummer], references: [nummer], onDelete: Cascade)
+  schlagwortId String
+  schlagwort   Schlagwort @relation(fields: [schlagwortId], references: [id], onDelete: Cascade)
+  // false = vom Skill vorgeschlagen, noch nicht vom Admin bestätigt
+  bestaetigt   Boolean    @default(false)
+  // Wie oft der Begriff im Text vorkommt (für die Prüfansicht)
+  treffer      Int?
+  // vom Admin abgelehnt: wird nicht erneut vorgeschlagen
+  abgelehnt    Boolean    @default(false)
+
+  @@id([sohbatNummer, schlagwortId])
+}
