@@ -63,17 +63,17 @@ export async function volltextSuche(q: string, nurTitel: boolean): Promise<Treff
   if (nurTitel) {
     return prisma.$queryRaw<Treffer[]>`
       SELECT f."sohbatNummer" AS nummer, f.sprache,
-             ts_rank(to_tsvector(suche_konfig(f.sprache), f.titel), to_tsquery(suche_konfig(f.sprache), ${anfrage}))::float AS rang,
+             ts_rank(to_tsvector(public.suche_konfig(f.sprache), f.titel), to_tsquery(public.suche_konfig(f.sprache), ${anfrage}))::float AS rang,
              NULL::text AS ausschnitt
-      FROM "Fassung" f
+      FROM public."Fassung" f
       WHERE f.status = 'FREIGEGEBEN'
-        AND to_tsvector(suche_konfig(f.sprache), f.titel) @@ to_tsquery(suche_konfig(f.sprache), ${anfrage})`
+        AND to_tsvector(public.suche_konfig(f.sprache), f.titel) @@ to_tsquery(public.suche_konfig(f.sprache), ${anfrage})`
   }
   return prisma.$queryRaw<Treffer[]>`
     SELECT f."sohbatNummer" AS nummer, f.sprache,
            ts_rank(f.suchtext, q)::float AS rang,
-           ts_headline(suche_konfig(f.sprache), regexp_replace(f.text, '[#>*_]', '', 'g'), q, ${optionen}) AS ausschnitt
-    FROM "Fassung" f, LATERAL to_tsquery(suche_konfig(f.sprache), ${anfrage}) q
+           ts_headline(public.suche_konfig(f.sprache), regexp_replace(f.text, '[#>*_]', '', 'g'), q, ${optionen}) AS ausschnitt
+    FROM public."Fassung" f, LATERAL to_tsquery(public.suche_konfig(f.sprache), ${anfrage}) q
     WHERE f.status = 'FREIGEGEBEN' AND f.suchtext @@ q`
 }
 
