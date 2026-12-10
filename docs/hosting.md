@@ -1,0 +1,77 @@
+# Hosting auf Vercel mit Prisma Postgres
+
+Einmalige Einrichtung. Die Klicks im Dashboard macht die Projektleitung; die Befehle laufen in
+PowerShell im Projektordner (`C:\Users\frose\dev\claude\sohbat-archiv`). Docker Desktop muss laufen.
+
+## 1. Projekt in Vercel anlegen
+
+1. Auf vercel.com im Team, in dem auch die Madrasa liegt: **Add New… → Project**.
+2. Bei „Import Git Repository“ `naqshbandi-germany/sohbat-archiv` wählen.
+   Erscheint es nicht: **Adjust GitHub App Permissions** → dem Repo Zugriff geben.
+3. Framework wird als Next.js erkannt. Sonst nichts ändern, Umgebungsvariablen jetzt noch **nicht** eintragen.
+4. **Deploy** klicken. Der erste Build **schlägt fehl** (es gibt noch keine Datenbank). Das ist erwartet.
+
+## 2. Datenbank anlegen und verbinden
+
+1. Im neuen Projekt: **Storage → Create Database → Prisma Postgres**.
+2. Region **Frankfurt (eu-central-1)** wählen (die Website läuft ebenfalls in Frankfurt, siehe `vercel.json`).
+3. Name z. B. `sohbat-archiv`, Tarif nach Bedarf (Speicher: anfangs etwa 70 MB, pro Jahr kommen
+   einige hundert MB dazu, vor allem durch die PDFs).
+4. Mit dem Projekt verbinden, Umgebungen **Production und Preview** anhaken.
+   Vercel legt dabei `DATABASE_URL` an (**geheim**).
+5. **Deployments → letzter Build → Redeploy.** Jetzt legt der Build die Tabellen an
+   (`prisma migrate deploy`) und die Seite ist erreichbar, noch ohne Sohbats.
+
+## 3. Weitere Umgebungsvariablen
+
+Unter **Settings → Environment Variables** (nur Production):
+
+| Variable | Wert | Art |
+| --- | --- | --- |
+| `NICHT_INDEXIEREN` | `1` | öffentlich |
+
+Damit nehmen Suchmaschinen die Seite nicht auf, solange sie noch nicht offiziell ist. Zum Start
+die Variable löschen und neu deployen.
+
+## 4. Daten übertragen
+
+Die Verbindung zur Online-Datenbank steht in Vercel unter **Storage → Datenbank → Connect / .env.local**
+(Wert von `DATABASE_URL`, beginnt mit `postgres://`). Diesen Wert **nicht** in Dateien, Mails oder Chats kopieren,
+nur direkt in PowerShell:
+
+```powershell
+$env:ZIEL_DATABASE_URL = Read-Host "DATABASE_URL der Online-Datenbank"
+& "C:\Program Files\Git\bin\bash.exe" skripte/daten-uebertragen.sh
+```
+
+(Git Bash ausdrücklich angeben: Ein einfaches `bash` startet unter Windows oft das Linux-Subsystem,
+das die Variable nicht sieht.)
+
+Das Skript prüft, dass die Online-Datenbank auf demselben Stand und noch leer ist, kopiert alles in
+einer Transaktion und vergleicht am Ende die Zahlen. Benutzer werden nicht kopiert.
+
+## 5. Ersten Admin anlegen
+
+Im selben PowerShell-Fenster (die Variable ist noch gesetzt):
+
+```powershell
+$env:DATABASE_URL = $env:ZIEL_DATABASE_URL; npm run admin -- "<deine E-Mail>" "<dein Name>" "https://<Adresse der Seite>"
+```
+
+Der ausgegebene Link (7 Tage gültig) führt zum Passwortsetzen. Danach das Fenster schließen,
+damit die Verbindung nicht in der Sitzung bleibt. Weitere Personen lädst du dann in der Redaktion
+unter „Benutzer“ ein.
+
+## 6. Domain (später)
+
+Unter **Settings → Domains** die gewünschte Adresse eintragen, z. B. `sohbat.osmanische-herberge.de`,
+und den angezeigten DNS-Eintrag (CNAME) beim Anbieter der Domain anlegen.
+
+## Hinweise
+
+- **Merge = Deploy:** Jeder Push auf `main` geht live. Migrationen laufen nur bei Production-Builds,
+  Vorschau-Builds von Branches lassen die Datenbank unverändert.
+- **PDF-Größe:** Vercel liefert Antworten bis 4,5 MB aus. Das größte PDF hat derzeit 4,48 MB. Größere PDFs
+  müssten vor dem Hochladen verkleinert werden, oder die Dateien kommen später in Vercel Blob.
+- **Sicherung:** Prisma Postgres sichert die Datenbank selbst. Zusätzlich kann man mit `pg_dump` jederzeit
+  eine lokale Kopie ziehen.

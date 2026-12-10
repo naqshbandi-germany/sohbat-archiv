@@ -15,7 +15,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Promise<Metadata> {
   const { lang } = await params
   if (!istSprache(lang)) return {}
-  return { title: { default: `Sohbat-Archiv · ${TEXTE[lang].archiv}`, template: '%s · Sohbat-Archiv' }, description: TEXTE[lang].titel }
+  return { title: { default: `Sohbat-Archiv · ${TEXTE[lang].archiv}`, template: '%s · Sohbat-Archiv' }, description: TEXTE[lang].titel, ...(process.env.NICHT_INDEXIEREN === '1' && { robots: { index: false, follow: false } }) }
 }
 
 export default async function Layout({ children, params }: LayoutProps<'/[lang]'>) {

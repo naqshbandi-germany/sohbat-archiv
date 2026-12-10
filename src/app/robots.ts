@@ -1,0 +1,7 @@
+import type { MetadataRoute } from 'next'
+
+// Solange NICHT_INDEXIEREN=1 gesetzt ist (z. B. vor dem offiziellen Start), sollen Suchmaschinen nichts aufnehmen.
+export default function robots(): MetadataRoute.Robots {
+  if (process.env.NICHT_INDEXIEREN === '1') return { rules: { userAgent: '*', disallow: '/' } }
+  return { rules: { userAgent: '*', allow: '/', disallow: ['/redaktion', '/datei'] } }
+}
