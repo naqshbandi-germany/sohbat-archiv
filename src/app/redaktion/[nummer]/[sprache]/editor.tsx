@@ -49,6 +49,38 @@ export function Editor(p: Props) {
   const [quelleZeigen, setQuelleZeigen] = useState(true)
   const [erledigteZeigen, setErledigteZeigen] = useState(false)
   const [neuerKommentar, setNeuerKommentar] = useState<{ absatz: number; text: string } | null>(null)
+  const [wordLaeuft, setWordLaeuft] = useState(false)
+  const dateiFeld = useRef<HTMLInputElement>(null)
+  const ohneWarnung = useRef(false)
+
+  // Meldung nach einem Word-Upload (die Seite wird danach neu geladen)
+  useEffect(() => {
+    const m = sessionStorage.getItem('word-meldung')
+    if (m) { sessionStorage.removeItem('word-meldung'); setMeldung({ art: 'ok', text: m }) }
+  }, [])
+
+  async function wordHochladen(datei: File, erzwingen = false) {
+    if (ungespeichert && !erzwingen && !confirm('Im Editor gibt es ungespeicherte Änderungen. Sie gehen verloren, wenn du jetzt die Word-Datei übernimmst. Fortfahren?')) return
+    setWordLaeuft(true)
+    try {
+      const fd = new FormData()
+      fd.set('datei', datei)
+      if (erzwingen) fd.set('erzwingen', '1')
+      const res = await fetch(`/redaktion/${p.nummer}/${p.sprache}/word`, { method: 'POST', body: fd })
+      const r = await res.json().catch(() => ({ fehler: 'Unerwartete Antwort vom Server.' }))
+      if (r.konflikt) {
+        if (confirm(`${r.fehler}\n\nTrotzdem übernehmen?`)) return wordHochladen(datei, true)
+        setMeldung({ art: 'fehler', text: 'Word-Datei nicht übernommen. Bitte die aktuelle Fassung neu herunterladen.' })
+      } else if (r.ok) {
+        sessionStorage.setItem('word-meldung', r.meldung)
+        ohneWarnung.current = true
+        window.location.reload()
+      } else setMeldung({ art: 'fehler', text: r.fehler ?? 'Hochladen fehlgeschlagen.' })
+    } finally {
+      setWordLaeuft(false)
+      if (dateiFeld.current) dateiFeld.current.value = ''
+    }
+  }
 
   const text = absaetze.join('\n\n')
   const [gespeichert, setGespeichert] = useState({ titel: p.titel, text: p.absaetze.join('\n\n') })
@@ -68,7 +100,7 @@ export function Editor(p: Props) {
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen
   useEffect(() => {
-    const warnen = (e: BeforeUnloadEvent) => { if (ungespeichert) e.preventDefault() }
+    const warnen = (e: BeforeUnloadEvent) => { if (ungespeichert && !ohneWarnung.current) e.preventDefault() }
     window.addEventListener('beforeunload', warnen)
     return () => window.removeEventListener('beforeunload', warnen)
   }, [ungespeichert])
@@ -137,6 +169,27 @@ export function Editor(p: Props) {
           <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckziehen(p.fassungId), 'Von der Website genommen.')) setStatus('IN_PRUEFUNG') })}>Zurückziehen</button>
         )}
         {status === 'FREIGEGEBEN' && <Link className="link" href={`/${p.sprache}/${p.nummer}`}>Auf der Website ansehen</Link>}
+      </div>
+      <div className="word-leiste">
+        <b>Lieber in Word?</b>
+        <a className="btn g klein" href={`/redaktion/${p.nummer}/${p.sprache}/word`} download>Als Word herunterladen</a>
+        {p.darf && (
+          <>
+            <button className="btn g klein" disabled={wordLaeuft} onClick={() => dateiFeld.current?.click()}>{wordLaeuft ? 'Wird übernommen …' : 'Word-Datei hochladen'}</button>
+            <input ref={dateiFeld} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden
+              onChange={(e) => { const d = e.target.files?.[0]; if (d) wordHochladen(d) }} />
+          </>
+        )}
+        <details className="word-hilfe">
+          <summary>So geht es</summary>
+          <p>
+            Die Word-Datei enthält Titel, Text und alle offenen Kommentare. In Word darfst du frei korrigieren, auch mit
+            „Änderungen nachverfolgen“ (beim Hochladen gelten alle Änderungen als angenommen). Kommentare kannst du
+            beantworten, neu setzen, als erledigt markieren oder löschen. Erledigte und gelöschte Kommentare werden hier
+            ebenfalls erledigt, neue erscheinen hier am selben Absatz. Format und Dateiname bitte als .docx lassen.
+            Freigeben geht danach hier mit „Freigeben“.
+          </p>
+        </details>
       </div>
       {meldung && <p className={meldung.art === 'ok' ? 'okm' : 'fehler'} role="status">{meldung.text}</p>}
       {!p.darf && <p className="hinweis-box">Nur lesen: Diese Sprache ist dir nicht zugeordnet.</p>}

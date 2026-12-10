@@ -61,3 +61,13 @@ Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hos
 
 - Der Sohbat-Skill soll Übersetzungen mit Word-Kommentaren zu unsicheren Stellen liefern.
 - Upload-Schnittstelle für den Sohbat-Skill; Schlagwort-Liste in fünf Sprachen.
+
+## Word-Weg in der Redaktion
+
+Im Editor jeder Fassung: „Als Word herunterladen“ liefert Titel, Text und alle offenen Kommentare als .docx.
+In Word frei korrigieren (auch mit „Änderungen nachverfolgen“), Kommentare beantworten, neu setzen, erledigen oder löschen.
+„Word-Datei hochladen“ übernimmt den Text als neue Version (Verlauf wie im Web-Editor), erledigte/gelöschte Kommentare
+werden erledigt, neue kommen dazu. Die Datei trägt die Fassung und ihren Stand in sich: eine Datei einer anderen
+Fassung wird abgelehnt, bei zwischenzeitlichen Änderungen gibt es eine Warnung. Die hochgeladene Datei wird mitgesichert.
+
+Prüfen, dass alle Fassungen verlustfrei durch Word gehen: `npx tsx --conditions=react-server skripte/word-test.ts`
