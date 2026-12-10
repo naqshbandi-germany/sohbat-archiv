@@ -1,7 +1,7 @@
 # Hosting auf Vercel mit Prisma Postgres
 
 Einmalige Einrichtung. Die Klicks im Dashboard macht die Projektleitung; die Befehle laufen in
-PowerShell im Projektordner (`C:\Users\frose\dev\claude\sohbat-archiv`). Docker Desktop muss laufen.
+PowerShell im Projektordner (dort, wo das Repo ausgecheckt ist). Docker Desktop muss laufen.
 
 ## 1. Projekt in Vercel anlegen
 
