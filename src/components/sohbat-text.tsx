@@ -13,7 +13,18 @@ export function SohbatText({ text, lang }: { text: string; lang: string }) {
     <div className="txt" lang={lang}>
       {bloecke.map((z, i) => {
         if (/^#{1,3}\s/.test(z)) return <h2 key={i}>{inline(z.replace(/^#+\s*/, ''))}</h2>
-        if (z.startsWith('>')) return <blockquote key={i}>{inline(z.replace(/^>\s?/, ''))}</blockquote>
+        if (z.startsWith('>')) {
+          // Quellenangabe direkt unter einem Zitat („(Hadith Qudsi)“, „(Quran 2:255)“) mit einfachem Zeilenumbruch anhängen
+          if (i > 0 && bloecke[i - 1].startsWith('>') && istQuelle(z) && !istQuelle(bloecke[i - 1])) return null
+          const q = bloecke[i + 1]
+          const quelle = q?.startsWith('>') && istQuelle(q) && !istQuelle(z) ? q : null
+          return (
+            <blockquote key={i}>
+              {inline(z.replace(/^>\s?/, ''))}
+              {quelle && <><br /><span className="quelle">{inline(quelle.replace(/^>\s?/, ''))}</span></>}
+            </blockquote>
+          )
+        }
         nr++
         return (
           <p key={i} id={`a${nr}`}>
@@ -24,6 +35,12 @@ export function SohbatText({ text, lang }: { text: string; lang: string }) {
       })}
     </div>
   )
+}
+
+/** Zitatzeile, die nur eine Quellenangabe in Klammern ist, z. B. „> (Hadith Qudsi)“ oder „> _(Sure 2, Vers 255)_“. */
+export function istQuelle(z: string) {
+  const t = z.replace(/^>\s?/, '').replace(/^[*_]+|[*_]+$/g, '').trim()
+  return t.length <= 120 && /^[(\[].*[)\]]\.?$/.test(t)
 }
 
 function inline(s: string): ReactNode[] {

@@ -14,8 +14,8 @@ async function main() {
   const daten = { einladungHash: createHash('sha256').update(token).digest('hex'), einladungBis: new Date(Date.now() + 7 * 86400_000) }
   await prisma.benutzer.upsert({
     where: { email: email.toLowerCase() },
-    create: { email: email.toLowerCase(), name, rolle: 'ADMIN', sprachen: [], ...daten },
-    update: { rolle: 'ADMIN', aktiv: true, ...daten },
+    create: { email: email.toLowerCase(), name, rolle: 'SUPERADMIN', sprachen: [], ...daten },
+    update: { rolle: 'SUPERADMIN', aktiv: true, geloescht: false, ...daten },
   })
   console.log(`Einladungslink (7 Tage gültig):\n${basis}/redaktion/einladung/${token}`)
 }

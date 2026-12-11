@@ -3,18 +3,18 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import type { FassungStatus } from '@prisma/client'
-import { freigeben, kommentarErledigt, kommentarNeu, speichern, zurueckziehen, type Ergebnis } from './aktionen'
+import { STATUS_NAME as STATUS } from '@/lib/rollen'
+import { freigeben, kommentarErledigt, kommentarNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
 type Props = {
-  fassungId: string; nummer: string; sprache: string; sprachname: string; darf: boolean
+  fassungId: string; nummer: string; sprache: string; sprachname: string; darf: boolean; chef: boolean
   status: FassungStatus; maschinell: boolean; stand: string; titel: string; absaetze: string[]
   quelle: { sprache: string; sprachname: string; titel: string; absaetze: string[] } | null
   kommentare: Kommentar[]; versionen: { id: string; wer: string; wann: string }[]
   freigabe: string | null; andere: { sprache: string; status: FassungStatus }[]
 }
 
-const STATUS = { ENTWURF: 'Entwurf', IN_PRUEFUNG: 'In Prüfung', FREIGEGEBEN: 'Freigegeben' }
 const glatt = (s: string) => s.replace(/[*_#>]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** Ordnet einen Kommentar dem Absatz zu, in dem die kommentierte Stelle steht. */
@@ -129,6 +129,14 @@ export function Editor(p: Props) {
     return () => window.removeEventListener('keydown', taste)
   })
 
+  function vorlage() {
+    if (offen > 0 && !confirm(`Es gibt noch ${offen} offene Kommentare. Trotzdem zur Freigabe vorlegen?`)) return
+    sichern(async (neuerStand) => {
+      const r = await vorlegen(p.fassungId, neuerStand)
+      if (auswerten(r, 'Zur Freigabe vorgelegt. Die Chefredaktion sieht die Fassung jetzt in ihrer Übersicht.')) setStatus('ZUR_FREIGABE')
+    })
+  }
+
   function freigabe() {
     if (offen > 0 && !confirm(`Es gibt noch ${offen} offene Kommentare. Trotzdem freigeben?`)) return
     sichern(async (neuerStand) => {
@@ -164,8 +172,13 @@ export function Editor(p: Props) {
         {p.quelle && <button className="btn g" onClick={() => setQuelleZeigen(!quelleZeigen)}>{quelleZeigen ? 'Original ausblenden' : 'Original zeigen'}</button>}
         <button className="btn g" onClick={() => setErledigteZeigen(!erledigteZeigen)}>{erledigteZeigen ? 'Erledigte ausblenden' : 'Erledigte zeigen'}</button>
         {p.darf && <button className="btn g" disabled={laeuft || !ungespeichert} onClick={() => sichern()}>Speichern</button>}
-        {p.darf && status !== 'FREIGEGEBEN' && <button className="btn" disabled={laeuft} onClick={freigabe}>Freigeben</button>}
-        {p.darf && status === 'FREIGEGEBEN' && (
+        {p.darf && !p.chef && status !== 'FREIGEGEBEN' && status !== 'ZUR_FREIGABE' && <button className="btn" disabled={laeuft} onClick={vorlage}>Fertig: zur Freigabe vorlegen</button>}
+        {p.darf && !p.chef && status === 'ZUR_FREIGABE' && <span className="mut">Liegt der Chefredaktion vor.</span>}
+        {p.chef && status === 'ZUR_FREIGABE' && (
+          <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckgeben(p.fassungId), 'Zur weiteren Bearbeitung zurückgegeben. Am besten einen Kommentar dazu schreiben.')) setStatus('IN_PRUEFUNG') })}>Zurückgeben</button>
+        )}
+        {p.chef && status !== 'FREIGEGEBEN' && <button className="btn" disabled={laeuft} onClick={freigabe}>Freigeben</button>}
+        {p.chef && status === 'FREIGEGEBEN' && (
           <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckziehen(p.fassungId), 'Von der Website genommen.')) setStatus('IN_PRUEFUNG') })}>Zurückziehen</button>
         )}
         {status === 'FREIGEGEBEN' && <Link className="link" href={`/${p.sprache}/${p.nummer}`}>Auf der Website ansehen</Link>}

@@ -2,15 +2,17 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { anmeldungNoetig, darfSprache } from '@/lib/auth'
+import { anmeldungNoetig } from '@/lib/auth'
+import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 
 export type Ergebnis = { ok: true; stand: string } | { ok: false; fehler: string }
 
-async function fassungMitRecht(fassungId: string) {
+async function fassungMitRecht(fassungId: string, recht: 'bearbeiten' | 'freigeben' = 'bearbeiten') {
   const b = await anmeldungNoetig()
   const f = await prisma.fassung.findUnique({ where: { id: fassungId } })
   if (!f) throw new Error('Fassung nicht gefunden')
-  if (!darfSprache(b, f.sprache)) throw new Error('Keine Berechtigung für diese Sprache')
+  const darf = recht === 'freigeben' ? darfFreigeben(b, f.sprache) : darfBearbeiten(b, f.sprache)
+  if (!darf) throw new Error(recht === 'freigeben' ? 'Freigeben darf nur die Chefredaktion dieser Sprache.' : 'Keine Berechtigung für diese Sprache')
   return { b, f }
 }
 
@@ -42,8 +44,26 @@ export async function speichern(fassungId: string, stand: string, titel: string,
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
 }
 
+/** Übersetzer meldet die Fassung fertig; die Chefredaktion sieht sie dann unter „Wartet auf deine Freigabe“. */
+export async function vorlegen(fassungId: string, stand: string): Promise<Ergebnis> {
+  const { f } = await fassungMitRecht(fassungId)
+  if (f.aktualisiertAm.toISOString() !== stand) return { ok: false, fehler: 'Die Fassung wurde inzwischen geändert. Bitte neu laden.' }
+  if (f.status === 'FREIGEGEBEN') return { ok: false, fehler: 'Die Fassung ist schon freigegeben.' }
+  const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'ZUR_FREIGABE', vorgelegtAm: new Date() } })
+  neuLaden(f.sohbatNummer, f.sprache)
+  return { ok: true, stand: neu.aktualisiertAm.toISOString() }
+}
+
+/** Chefredaktion gibt eine vorgelegte Fassung zur weiteren Bearbeitung zurück. */
+export async function zurueckgeben(fassungId: string): Promise<Ergebnis> {
+  const { f } = await fassungMitRecht(fassungId, 'freigeben')
+  const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'IN_PRUEFUNG', vorgelegtAm: null } })
+  neuLaden(f.sohbatNummer, f.sprache)
+  return { ok: true, stand: neu.aktualisiertAm.toISOString() }
+}
+
 export async function freigeben(fassungId: string, stand: string): Promise<Ergebnis> {
-  const { b, f } = await fassungMitRecht(fassungId)
+  const { b, f } = await fassungMitRecht(fassungId, 'freigeben')
   if (f.aktualisiertAm.toISOString() !== stand) return { ok: false, fehler: 'Die Fassung wurde inzwischen geändert. Bitte neu laden.' }
   const neu = await prisma.fassung.update({
     where: { id: fassungId },
@@ -55,7 +75,7 @@ export async function freigeben(fassungId: string, stand: string): Promise<Ergeb
 
 /** Nimmt eine freigegebene Fassung von der Website, sie bleibt in Prüfung. */
 export async function zurueckziehen(fassungId: string): Promise<Ergebnis> {
-  const { f } = await fassungMitRecht(fassungId)
+  const { f } = await fassungMitRecht(fassungId, 'freigeben')
   const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'IN_PRUEFUNG', freigegebenAm: null, freigegebenVonId: null } })
   neuLaden(f.sohbatNummer, f.sprache)
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }

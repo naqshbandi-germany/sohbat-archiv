@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Anlass } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { adminNoetig } from '@/lib/auth'
 import { SPRACHEN, TEXTE, datumLang } from '@/lib/i18n'
 import { begriffRegex } from '@/lib/schlagwort-vorschlag'
@@ -12,7 +13,6 @@ export async function generateMetadata({ params }: PageProps<'/redaktion/sohbats
   return { title: `Prüfen ${(await params).nummer}` }
 }
 
-const STATUS = { ENTWURF: 'Entwurf', IN_PRUEFUNG: 'In Prüfung', FREIGEGEBEN: 'Freigegeben' }
 
 /** Kurze Textstelle um den ersten Treffer, damit man den Vorschlag beurteilen kann. */
 function stelle(text: string, re: RegExp) {

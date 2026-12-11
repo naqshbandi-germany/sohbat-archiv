@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import bcrypt from 'bcryptjs'
 import type { Benutzer } from '@prisma/client'
 import { prisma } from './prisma'
+import { istAdmin } from './rollen'
 
 const COOKIE = 'sa_sitzung'
 const DAUER_TAGE = 30
@@ -15,7 +16,7 @@ export const neuesToken = () => randomBytes(32).toString('base64url')
 export const passwortHash = (pw: string) => bcrypt.hash(pw, 12)
 export const passwortPruefen = (pw: string, hash: string) => bcrypt.compare(pw, hash)
 
-export type Angemeldet = Pick<Benutzer, 'id' | 'email' | 'name' | 'rolle' | 'sprachen'>
+export type Angemeldet = Pick<Benutzer, 'id' | 'email' | 'name' | 'rolle' | 'sprachen' | 'chefSprachen'>
 
 export async function sitzungAnlegen(benutzerId: string) {
   const token = neuesToken()
@@ -39,10 +40,10 @@ export async function aktuellerBenutzer(): Promise<Angemeldet | null> {
   if (!token) return null
   const s = await prisma.sitzung.findUnique({
     where: { tokenHash: sha256(token) },
-    include: { benutzer: { select: { id: true, email: true, name: true, rolle: true, sprachen: true, aktiv: true } } },
+    include: { benutzer: { select: { id: true, email: true, name: true, rolle: true, sprachen: true, chefSprachen: true, aktiv: true, geloescht: true } } },
   })
-  if (!s || s.ablauf < new Date() || !s.benutzer.aktiv) return null
-  const { aktiv: _, ...b } = s.benutzer
+  if (!s || s.ablauf < new Date() || !s.benutzer.aktiv || s.benutzer.geloescht) return null
+  const { aktiv: _a, geloescht: _g, ...b } = s.benutzer
   return b
 }
 
@@ -54,12 +55,9 @@ export async function anmeldungNoetig(): Promise<Angemeldet> {
 
 export async function adminNoetig(): Promise<Angemeldet> {
   const b = await anmeldungNoetig()
-  if (b.rolle !== 'ADMIN') redirect('/redaktion')
+  if (!istAdmin(b)) redirect('/redaktion')
   return b
 }
-
-/** Darf die Person diese Sprachfassung bearbeiten und freigeben? */
-export const darfSprache = (b: Angemeldet, sprache: string) => b.rolle === 'ADMIN' || b.sprachen.includes(sprache)
 
 /** Neuer Einladungslink (7 Tage gültig); gibt den Pfad zurück, das Token selbst wird nicht gespeichert. */
 export async function einladungErstellen(benutzerId: string) {

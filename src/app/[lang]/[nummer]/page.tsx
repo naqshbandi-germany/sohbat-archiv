@@ -7,6 +7,7 @@ import { alleEintraege, anzeigeSprache } from '@/lib/archiv'
 import { SPRACHEN, TEXTE, datumLang, istSprache, type Sprache } from '@/lib/i18n'
 import { SohbatText } from '@/components/sohbat-text'
 import { segen } from '@/components/segen'
+import { Vorschaubild } from '@/components/vorschaubild'
 
 const laden = cache((nummer: string) =>
   prisma.sohbat.findUnique({
@@ -42,7 +43,8 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
   const l = anzeigeSprache({ titel, originalsprachen: s.originalsprachen }, lang)
   const f = s.fassungen.find((x) => x.sprache === l)!
   const pdf = s.dateien.find((d) => d.sprache === l)
-  const andere = s.dateien.filter((d) => d !== pdf && d.sprache)
+  // nur PDFs freigegebener Fassungen anbieten (der Download prüft das ebenfalls)
+  const andere = s.dateien.filter((d) => d !== pdf && d.sprache && titel[d.sprache])
 
   const meineTags = s.schlagworte.map((x) => x.schlagwort.slug)
   const alle = await alleEintraege()
@@ -78,8 +80,14 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
           <div className="acts">
             {pdf && <a className="btn" href={`/datei/${pdf.id}`}>{t.pdf} ({l.toUpperCase()}, {Math.round(pdf.groesse / 1024)} KB)</a>}
             {andere.map((d) => <a key={d.id} className="btn g" href={`/datei/${d.id}`}>PDF {d.sprache!.toUpperCase()}</a>)}
-            {s.youtubeUrl && <a className="btn g" href={s.youtubeUrl}>{t.video}{s.dauerMinuten ? ` (${s.dauerMinuten} ${t.minuten})` : ''}</a>}
           </div>
+          {s.youtubeUrl && (
+            <a className="vid" href={s.youtubeUrl} target="_blank" rel="noopener">
+              <Vorschaubild nummer={s.nummer} />
+              <svg className="play" viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#e00"/><path d="M45 24 27 14v20z" fill="#fff"/></svg>
+              <span className="vl">{t.video}{s.dauerMinuten ? ` · ${s.dauerMinuten} ${t.minuten}` : ''}</span>
+            </a>
+          )}
           <SohbatText text={f.text} lang={l} />
         </article>
         <aside className="side">

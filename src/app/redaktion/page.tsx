@@ -1,45 +1,78 @@
 import Link from 'next/link'
-import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { anmeldungNoetig } from '@/lib/auth'
-import { SPRACHEN, TEXTE, datumLang } from '@/lib/i18n'
+import { SPRACHEN, TEXTE, datumLang, type Sprache } from '@/lib/i18n'
+import { STATUS_NAME as STATUS, darfFreigeben, istAdmin } from '@/lib/rollen'
+import { bewerten, teamLaden } from '@/lib/zuteilung'
 import { segen } from '@/components/segen'
+import { AutoZuteilen, Zuteilung } from './uebersicht-teile'
 
 export const metadata = { title: 'Übersicht' }
 
-const STATUS = { ENTWURF: 'Entwurf', IN_PRUEFUNG: 'In Prüfung', FREIGEGEBEN: 'Freigegeben' } as const
+const mitInfos = {
+  sohbat: { select: { datum: true, anlass: true, originalsprachen: true } },
+  zugeteiltAn: { select: { id: true, name: true } },
+  _count: { select: { kommentare: { where: { erledigt: false } } } },
+  versionen: { orderBy: { erstelltAm: 'desc' as const }, take: 1, select: { erstelltAm: true, autor: { select: { name: true } } } },
+}
 
 export default async function Uebersicht({ searchParams }: PageProps<'/redaktion'>) {
   const b = await anmeldungNoetig()
   const such = await searchParams
-  const meine = b.rolle === 'ADMIN' ? [...SPRACHEN] : b.sprachen
+  const meine: string[] = istAdmin(b) ? [...SPRACHEN] : [...new Set([...b.sprachen, ...b.chefSprachen])]
   const sprache = typeof such.sprache === 'string' && meine.includes(such.sprache) ? such.sprache : null
   const sprachen = sprache ? [sprache] : meine
+  const chefIn = sprachen.filter((l) => darfFreigeben(b, l))
 
-  const wo: Prisma.FassungWhereInput = { sprache: { in: sprachen } }
-  const [offen, zuletzt, anzahlSohbats, vorhanden] = await Promise.all([
+  const [vorgelegt, mir, offen, zuletzt, anzahlSohbats, vorhanden] = await Promise.all([
+    prisma.fassung.findMany({ where: { sprache: { in: chefIn }, status: 'ZUR_FREIGABE' }, orderBy: { vorgelegtAm: 'asc' }, include: mitInfos }),
+    prisma.fassung.findMany({ where: { zugeteiltAnId: b.id, status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } }, orderBy: { sohbat: { datum: 'asc' } }, include: mitInfos }),
     prisma.fassung.findMany({
-      where: { ...wo, status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } },
-      orderBy: [{ sohbat: { datum: 'desc' } }, { sprache: 'asc' }],
-      include: {
-        sohbat: { select: { datum: true, anlass: true } },
-        _count: { select: { kommentare: { where: { erledigt: false } } } },
-        versionen: { orderBy: { erstelltAm: 'desc' }, take: 1, select: { erstelltAm: true, autor: { select: { name: true } } } },
-      },
+      where: { sprache: { in: sprachen }, status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } },
+      orderBy: [{ sohbat: { datum: 'desc' } }, { sprache: 'asc' }], include: mitInfos,
     }),
     prisma.fassung.findMany({
-      where: { ...wo, status: 'FREIGEGEBEN', freigegebenVonId: { not: null } },
+      where: { sprache: { in: sprachen }, status: 'FREIGEGEBEN', freigegebenVonId: { not: null } },
       orderBy: { freigegebenAm: 'desc' }, take: 8,
       include: { sohbat: { select: { datum: true } }, freigegebenVon: { select: { name: true } } },
     }),
     prisma.sohbat.count(),
     prisma.fassung.groupBy({ by: ['sprache'], _count: true }),
   ])
-  const admin = b.rolle === 'ADMIN' ? await Promise.all([
+  const teams = new Map(await Promise.all(chefIn.map(async (l) => [l, await teamLaden(l)] as const)))
+  const admin = istAdmin(b) ? await Promise.all([
     prisma.sohbat.count({ where: { angabenGeprueft: false } }),
     prisma.sohbat.count({ where: { schlagworte: { some: { bestaetigt: false, abgelehnt: false } } } }),
   ]) : null
   const t = TEXTE.de
+
+  type Zeile = (typeof offen)[number]
+  const tabelle = (zeilen: Zeile[], zuteilbar: boolean) => (
+    <div className="tw">
+      <table className="stack">
+        <thead><tr><th>Sohbat</th><th>Sprache</th><th>Status</th><th>Zugeteilt an</th><th>Offene Kommentare</th><th>Zuletzt</th></tr></thead>
+        <tbody>
+          {zeilen.map((f) => (
+            <tr key={f.id}>
+              <td data-l="Sohbat">
+                <Link className="titel" href={`/redaktion/${f.sohbatNummer}/${f.sprache}`}>{segen(f.titel)}</Link>
+                <small className="mut"> {datumLang(f.sohbat.datum, 'de')} · {t.anlaesse[f.sohbat.anlass]} · Original {f.sohbat.originalsprachen.map((o) => o.toUpperCase()).join('/')}</small>
+              </td>
+              <td data-l="Sprache">{f.sprache.toUpperCase()}{f.maschinell && <span className="pill">Claude</span>}</td>
+              <td data-l="Status"><span className={`st st-${f.status}`}>{STATUS[f.status]}</span></td>
+              <td data-l="Zugeteilt an">
+                {zuteilbar && teams.has(f.sprache)
+                  ? <Zuteilung fassung={f.id} an={f.zugeteiltAn?.id ?? null} team={bewerten(teams.get(f.sprache)!, f.sprache, f.sohbat.originalsprachen)} />
+                  : f.zugeteiltAn?.name ?? <span className="mut">–</span>}
+              </td>
+              <td data-l="Offene Kommentare" className="zahl">{f._count.kommentare}</td>
+              <td data-l="Zuletzt">{f.versionen[0] ? `${f.versionen[0].autor?.name ?? 'Claude'}, ${f.versionen[0].erstelltAm.toLocaleDateString('de-DE')}` : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 
   return (
     <main>
@@ -47,7 +80,7 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
       <div className="rbar">
         <span className="mut">Sprache:</span>
         <Link className={`chip${!sprache ? ' aktiv' : ''}`} href="/redaktion">Alle meine</Link>
-        {meine.map((l) => <Link key={l} className={`chip${sprache === l ? ' aktiv' : ''}`} href={`/redaktion?sprache=${l}`}>{t.sprachname[l as keyof typeof t.sprachname]}</Link>)}
+        {meine.map((l) => <Link key={l} className={`chip${sprache === l ? ' aktiv' : ''}`} href={`/redaktion?sprache=${l}`}>{t.sprachname[l as Sprache]}</Link>)}
       </div>
       <p className="mut">
         Vorhanden von {anzahlSohbats} Sohbats:{' '}
@@ -60,28 +93,25 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
         </Link>
       )}
 
-      <h2>Übersetzungen zu prüfen ({offen.length})</h2>
-      {offen.length === 0 ? <p className="mut">Nichts offen. Neue Entwürfe von Claude erscheinen hier.</p> : (
-        <div className="tw">
-          <table className="stack">
-            <thead><tr><th>Sohbat</th><th>Sprache</th><th>Status</th><th>Offene Kommentare</th><th>Zuletzt</th></tr></thead>
-            <tbody>
-              {offen.map((f) => (
-                <tr key={f.id}>
-                  <td data-l="Sohbat">
-                    <Link className="titel" href={`/redaktion/${f.sohbatNummer}/${f.sprache}`}>{segen(f.titel)}</Link>
-                    <small className="mut"> {datumLang(f.sohbat.datum, 'de')} · {t.anlaesse[f.sohbat.anlass]}</small>
-                  </td>
-                  <td data-l="Sprache">{f.sprache.toUpperCase()}{f.maschinell && <span className="pill">Claude</span>}</td>
-                  <td data-l="Status"><span className={`st st-${f.status}`}>{STATUS[f.status]}</span></td>
-                  <td data-l="Offene Kommentare" className="zahl">{f._count.kommentare}</td>
-                  <td data-l="Zuletzt">{f.versionen[0] ? `${f.versionen[0].autor?.name ?? 'Claude'}, ${f.versionen[0].erstelltAm.toLocaleDateString('de-DE')}` : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {chefIn.length > 0 && (
+        <>
+          <h2>Wartet auf deine Freigabe ({vorgelegt.length})</h2>
+          {vorgelegt.length === 0 ? <p className="mut">Nichts vorgelegt. Wenn jemand aus deinem Team eine Fassung fertig meldet, steht sie hier.</p> : tabelle(vorgelegt, false)}
+        </>
       )}
+
+      {b.rolle === 'REDAKTEUR' && (
+        <>
+          <h2>Mir zugeteilt ({mir.length})</h2>
+          {mir.length === 0 ? <p className="mut">Dir ist gerade nichts zugeteilt.</p> : tabelle(mir, false)}
+        </>
+      )}
+
+      <div className="zeile kopf">
+        <h2>Offene Übersetzungen ({offen.length})</h2>
+        {chefIn.length > 0 && <AutoZuteilen sprache={sprache} />}
+      </div>
+      {offen.length === 0 ? <p className="mut">Nichts offen. Neue Entwürfe von Claude erscheinen hier.</p> : tabelle(offen, chefIn.length > 0)}
 
       <h2>Zuletzt freigegeben</h2>
       {zuletzt.length === 0 ? <p className="mut">Noch keine Freigaben in der Redaktion.</p> : (

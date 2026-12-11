@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SCHRIFTEN } from '@/lib/schriften'
 import { aktuellerBenutzer } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { ROLLE_NAME, istAdmin } from '@/lib/rollen'
 import { abmeldenAktion } from './aktionen'
 import '../globals.css'
 
@@ -12,6 +14,8 @@ export const metadata: Metadata = {
 
 export default async function RedaktionLayout({ children }: LayoutProps<'/redaktion'>) {
   const b = await aktuellerBenutzer()
+  // Hinweis im Menü: Fassungen, die auf die eigene Freigabe warten
+  const wartet = b ? await prisma.fassung.count({ where: { status: 'ZUR_FREIGABE', ...(istAdmin(b) ? {} : { sprache: { in: b.chefSprachen } }) } }) : 0
   return (
     <html lang="de" className={SCHRIFTEN}>
       <body className="red">
@@ -23,10 +27,10 @@ export default async function RedaktionLayout({ children }: LayoutProps<'/redakt
             </Link>
             {b && (
               <nav className="rnav" aria-label="Redaktion">
-                <Link href="/redaktion">Übersicht</Link>
-                {b.rolle === 'ADMIN' && <><Link href="/redaktion/sohbats">Sohbats prüfen</Link><Link href="/redaktion/schlagworte">Schlagworte</Link><Link href="/redaktion/benutzer">Benutzer</Link></>}
+                <Link href="/redaktion">Übersicht{wartet > 0 && <span className="nav-zahl" title="Wartet auf deine Freigabe">{wartet}</span>}</Link>
+                {istAdmin(b) && <><Link href="/redaktion/sohbats">Sohbats prüfen</Link><Link href="/redaktion/schlagworte">Schlagworte</Link><Link href="/redaktion/benutzer">Benutzer</Link></>}
                 <Link href="/de">Website</Link>
-                <span className="wer">{b.name}{b.rolle === 'ADMIN' ? ' · Admin' : ` · ${b.sprachen.map((s) => s.toUpperCase()).join(', ')}`}</span>
+                <Link className="wer" href="/redaktion/profil" title="Mein Profil">{b.name} · {istAdmin(b) ? ROLLE_NAME[b.rolle] : b.sprachen.map((s) => s.toUpperCase() + (b.chefSprachen.includes(s) ? ' (Chef)' : '')).join(', ')}</Link>
                 <form action={abmeldenAktion}><button className="abm">Abmelden</button></form>
               </nav>
             )}

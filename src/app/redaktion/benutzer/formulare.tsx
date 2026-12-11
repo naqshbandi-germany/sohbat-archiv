@@ -1,13 +1,17 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { benutzerAnlegen, einladungErneuern, type BenutzerMeldung } from './aktionen'
+import { startTransition, useActionState, useState } from 'react'
+import { ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannQuelle, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
+import { benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
 
-const SPR = [['de', 'Deutsch'], ['en', 'Englisch'], ['tr', 'Türkisch'], ['fr', 'Französisch'], ['it', 'Italienisch']]
+const SPR = [['de', 'Deutsch'], ['en', 'Englisch'], ['tr', 'Türkisch'], ['fr', 'Französisch'], ['it', 'Italienisch']] as const
+type Rolle = keyof typeof ROLLE_NAME
 
-function LinkAnzeige({ m }: { m: BenutzerMeldung }) {
+function Meldung({ m }: { m: BenutzerMeldung }) {
   const [kopiert, setKopiert] = useState(false)
-  if (!m?.link) return m?.fehler ? <p className="fehler" role="alert">{m.fehler}</p> : null
+  if (m?.fehler) return <p className="fehler" role="alert">{m.fehler}</p>
+  if (m?.ok) return <p className="okm" role="status">{m.ok}</p>
+  if (!m?.link) return null
   const voll = typeof window === 'undefined' ? m.link : window.location.origin + m.link
   return (
     <div className="okm">
@@ -18,41 +22,130 @@ function LinkAnzeige({ m }: { m: BenutzerMeldung }) {
   )
 }
 
-export function NeuerBenutzer() {
-  const [m, senden, laeuft] = useActionState(benutzerAnlegen, undefined)
-  return <NeuForm key={m?.nr ?? 0} m={m} senden={senden} laeuft={laeuft} />
+/** Sprachkenntnisse und (optional) Sprachteams, eine Zeile pro Sprache. */
+export function SprachFelder({ kenntnisse, team, mitTeam }: { kenntnisse: Kenntnisse; team?: Record<string, string>; mitTeam: boolean }) {
+  const [k, setK] = useState<Kenntnisse>(kenntnisse)
+  const [t, setT] = useState<Record<string, string>>(team ?? {})
+  const hinweise: string[] = []
+  if (mitTeam) {
+    for (const [l, n] of SPR) if (t[l] && !kannZielsprache(k, l)) hinweise.push(`Team ${n}: braucht Muttersprache oder fließend in ${n}.`)
+    if (Object.keys(t).length && !kannQuelle(k, 'de') && !kannQuelle(k, 'en')) hinweise.push('Weder Deutsch noch Englisch eingetragen: Die Originale der Sohbats sind fast immer in einer dieser Sprachen.')
+  }
+  return (
+    <div className="sprachfelder">
+      <table className="sf">
+        <thead><tr><th>Sprache</th><th>Kenntnisse</th>{mitTeam && <th>Team</th>}</tr></thead>
+        <tbody>
+          {SPR.map(([l, n]) => (
+            <tr key={l}>
+              <td>{n}</td>
+              <td>
+                <select name={`kenntnis_${l}`} value={k[l] ?? ''} aria-label={`Kenntnisse ${n}`} onChange={(e) => setK({ ...k, [l]: (e.target.value || undefined) as Stufe | undefined })}>
+                  <option value="">keine / wenig</option>
+                  {STUFEN.map((s) => <option key={s} value={s}>{STUFE_NAME[s]}</option>)}
+                </select>
+              </td>
+              {mitTeam && (
+                <td>
+                  <select name={`team_${l}`} value={t[l] ?? ''} aria-label={`Team ${n}`} onChange={(e) => { const v = { ...t }; if (e.target.value) v[l] = e.target.value; else delete v[l]; setT(v) }}>
+                    <option value="">–</option>
+                    <option value="MITGLIED">Übersetzer/in</option>
+                    <option value="CHEF">Chefredaktion</option>
+                  </select>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className="sf-hilfe">
+        <summary>Was bedeuten die Stufen?</summary>
+        <ul>{STUFEN.map((s) => <li key={s}><b>{STUFE_NAME[s]}:</b> {STUFE_HILFE[s]}</li>)}</ul>
+        <p>Ins Team einer Sprache gehört, wer sie als Muttersprache oder fließend spricht. Die Originalsprache der Sohbat (meist Deutsch, manchmal Englisch) sollte mindestens „gut“ sein, damit sie als Vorlage dient.</p>
+      </details>
+      {hinweise.map((h) => <p key={h} className="warn">{h}</p>)}
+    </div>
+  )
 }
 
-function NeuForm({ m, senden, laeuft }: { m: BenutzerMeldung; senden: (f: FormData) => void; laeuft: boolean }) {
+export function NeuerBenutzer({ rollen }: { rollen: Rolle[] }) {
+  const [m, senden, laeuft] = useActionState(benutzerAnlegen, undefined)
   const w = m?.fehler ? m.werte : undefined
-  const [rolle, setRolle] = useState(w?.rolle ?? 'REDAKTEUR')
   return (
-    <form action={senden} className="karte formular">
+    <form key={m?.nr ?? 0} action={senden} className="karte formular">
       <h2>Neue Person einladen</h2>
       <label className="feld"><span>Name (wie er in der Redaktion erscheint)</span><input name="name" required defaultValue={w?.name} /></label>
       <label className="feld"><span>E-Mail-Adresse</span><input name="email" type="email" required defaultValue={w?.email} /></label>
-      <fieldset className="feld"><legend>Rolle</legend>
-        <label className="opt-r"><input type="radio" name="rolle" value="REDAKTEUR" checked={rolle === 'REDAKTEUR'} onChange={() => setRolle('REDAKTEUR')} /> Redakteur/in bzw. Übersetzer/in</label>
-        <label className="opt-r"><input type="radio" name="rolle" value="ADMIN" checked={rolle === 'ADMIN'} onChange={() => setRolle('ADMIN')} /> Admin (alle Sprachen, Benutzerverwaltung)</label>
-      </fieldset>
-      {rolle === 'REDAKTEUR' && (
-        <fieldset className="feld"><legend>Sprachen, die sie/er prüfen und freigeben darf</legend>
-          <div className="spr">{SPR.map(([k, n]) => <label key={k} className="opt-r"><input type="checkbox" name="sprachen" value={k} defaultChecked={w?.sprachen.includes(k)} /> {n}</label>)}</div>
-        </fieldset>
-      )}
-      <LinkAnzeige m={m} />
+      <RolleUndSprachen rollen={rollen} rolle={(w?.rolle as Rolle) ?? 'REDAKTEUR'} kenntnisse={w?.kenntnisse ?? {}} team={w?.team ?? {}} />
+      <Meldung m={m} />
       <button className="btn" disabled={laeuft}>Anlegen und Einladungslink erzeugen</button>
     </form>
   )
 }
 
-export function EinladungKnopf({ id }: { id: string }) {
+function RolleUndSprachen(p: { rollen: Rolle[]; rolle: Rolle; kenntnisse: Kenntnisse; team: Record<string, string>; selbst?: boolean }) {
+  const [rolle, setRolle] = useState<Rolle>(p.rolle)
+  return (
+    <>
+      <fieldset className="feld"><legend>Rolle</legend>
+        {p.selbst ? <><b>{ROLLE_NAME[rolle]}</b> <small className="mut">(die eigene Rolle kann man nicht ändern)</small><input type="hidden" name="rolle" value={rolle} /></> : p.rollen.map((r) => (
+          <label key={r} className="opt-r"><input type="radio" name="rolle" value={r} checked={rolle === r} onChange={() => setRolle(r)} /> {ROLLE_NAME[r]}</label>
+        ))}
+        <small className="mut feld-hilfe">
+          {rolle === 'SUPERADMIN' && 'Alles, auch Admins einladen und löschen.'}
+          {rolle === 'ADMIN' && 'Alle Sprachen, Angaben, Schlagworte, Redaktion einladen und löschen.'}
+          {rolle === 'REDAKTEUR' && 'Übersetzt im Team seiner Sprachen. Die Chefredaktion einer Sprache teilt zu und gibt frei.'}
+        </small>
+      </fieldset>
+      <fieldset className="feld"><legend>Sprachen</legend>
+        <SprachFelder kenntnisse={p.kenntnisse} team={p.team} mitTeam={rolle === 'REDAKTEUR'} />
+      </fieldset>
+    </>
+  )
+}
+
+export function BenutzerBearbeiten(p: { id: string; rolle: Rolle; rollen: Rolle[]; kenntnisse: Kenntnisse; team: Record<string, string>; aktiv: boolean; selbst: boolean }) {
+  const [m, senden, laeuft] = useActionState(benutzerAendern, undefined)
+  const w = m?.fehler ? m.werte : undefined
+  return (
+    <form key={m?.nr ?? 0} action={senden} className="formular b-edit">
+      <input type="hidden" name="id" value={p.id} />
+      <RolleUndSprachen rollen={p.rollen} rolle={(w?.rolle as Rolle) ?? p.rolle} kenntnisse={w?.kenntnisse ?? p.kenntnisse} team={w?.team ?? p.team} selbst={p.selbst} />
+      {!p.selbst && <label className="opt-r"><input type="checkbox" name="aktiv" defaultChecked={p.aktiv} /> aktiv (darf sich anmelden)</label>}
+      <Meldung m={m} />
+      <div className="zeile">
+        <button className="btn g klein" disabled={laeuft}>Speichern</button>
+        {!p.selbst && <EinladungKnopf id={p.id} />}
+        {!p.selbst && (
+          <button className="link gefahr" formAction={benutzerLoeschen} formNoValidate
+            onClick={(e) => { if (!confirm('Diese Person löschen? Sie kann sich danach nicht mehr anmelden. Was sie bereits bearbeitet hat, bleibt mit ihrem Namen im Verlauf.')) e.preventDefault() }}>
+            Löschen
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
+function EinladungKnopf({ id }: { id: string }) {
   const [m, senden, laeuft] = useActionState(einladungErneuern, undefined)
   return (
-    <form action={senden}>
-      <input type="hidden" name="id" value={id} />
-      <button className="link" disabled={laeuft}>Neuer Einladungslink</button>
-      <LinkAnzeige m={m} />
+    <span className="einl-knopf">
+      <button type="button" className="link" disabled={laeuft} onClick={() => { const f = new FormData(); f.set('id', id); startTransition(() => senden(f)) }}>Neuer Einladungslink</button>
+      <Meldung m={m} />
+    </span>
+  )
+}
+
+export function MeineKenntnisse({ kenntnisse }: { kenntnisse: Kenntnisse }) {
+  const [m, senden, laeuft] = useActionState(kenntnisseSpeichern, undefined)
+  return (
+    <form key={m?.nr ?? 0} action={senden} className="karte formular">
+      <h2>Meine Sprachkenntnisse</h2>
+      <p className="mut">Danach richtet sich, welche Sohbats dir zugeteilt werden: Die Originalsprache solltest du mindestens gut verstehen.</p>
+      <SprachFelder kenntnisse={kenntnisse} mitTeam={false} />
+      <Meldung m={m} />
+      <button className="btn" disabled={laeuft}>Speichern</button>
     </form>
   )
 }

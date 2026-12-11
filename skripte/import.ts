@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { Anlass, DateiArt, PrismaClient } from '@prisma/client'
 import { alleVorschlaegeBerechnen } from '../src/lib/schlagwort-vorschlag'
+import { automatischZuteilen } from '../src/lib/zuteilung'
+import { SPRACHEN } from '../src/lib/i18n'
 
 type Fassung = {
   sprache: string; titel: string | null; sprecher: string | null; anlass: string | null
@@ -195,6 +197,8 @@ async function korrekturenAnwenden(nummern: string[]) {
     const r = await alleVorschlaegeBerechnen()
     console.log(`${r.vorschlaege} Schlagwort-Vorschläge berechnet`)
   }
+  // neue Entwürfe dem passenden Teammitglied zuteilen
+  console.log(`${await automatischZuteilen([...SPRACHEN])} Fassungen zugeteilt`)
 }
 
 main().finally(() => prisma.$disconnect())

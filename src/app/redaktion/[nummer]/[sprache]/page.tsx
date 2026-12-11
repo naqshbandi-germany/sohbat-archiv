@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { anmeldungNoetig, darfSprache } from '@/lib/auth'
+import { anmeldungNoetig } from '@/lib/auth'
+import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { TEXTE, datumLang, istSprache } from '@/lib/i18n'
+import { bewerten, teamLaden } from '@/lib/zuteilung'
+import { Zuteilung } from '../../uebersicht-teile'
 import { Editor } from './editor'
 
 const absaetze = (text: string) => text.split(/\n+/).map((z) => z.trim()).filter(Boolean)
@@ -25,6 +28,7 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
           kommentare: { orderBy: { erstelltAm: 'asc' }, include: { autor: { select: { name: true } } } },
           versionen: { orderBy: { erstelltAm: 'desc' }, take: 12, select: { id: true, erstelltAm: true, notiz: true, autor: { select: { name: true } } } },
           freigegebenVon: { select: { name: true } },
+          zugeteiltAn: { select: { id: true, name: true } },
         },
       },
     },
@@ -47,12 +51,18 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
         {s.ort && <span>{s.ort.name}</span>}
         <span>Nr. {s.nummer}</span>
         <span>Original: {s.originalsprachen.map((o) => t.sprachname[o as keyof typeof t.sprachname] ?? o).join(', ')}</span>
+        <span className="zut">Zugeteilt an:{' '}
+          {darfFreigeben(b, sprache) && f.status !== 'FREIGEGEBEN'
+            ? <Zuteilung fassung={f.id} an={f.zugeteiltAn?.id ?? null} team={bewerten(await teamLaden(sprache), sprache, s.originalsprachen)} />
+            : <b>{f.zugeteiltAn?.name ?? '–'}</b>}
+        </span>
       </div>
       <Editor
         fassungId={f.id}
         sprache={sprache}
         sprachname={t.sprachname[sprache]}
-        darf={darfSprache(b, sprache)}
+        darf={darfBearbeiten(b, sprache)}
+        chef={darfFreigeben(b, sprache)}
         status={f.status}
         maschinell={f.maschinell}
         stand={f.aktualisiertAm.toISOString()}

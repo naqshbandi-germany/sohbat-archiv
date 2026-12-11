@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { aktuellerBenutzer, darfSprache } from '@/lib/auth'
+import { aktuellerBenutzer } from '@/lib/auth'
+import { darfBearbeiten } from '@/lib/rollen'
 import { EIGENNAME, TEXTE, datumLang, istSprache } from '@/lib/i18n'
 import { PROP_FASSUNG, PROP_STAND, absaetzeZusammenfuehren, wordErzeugen, wordLesen } from '@/lib/word'
 
@@ -51,7 +52,7 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   const b = await aktuellerBenutzer()
   if (!b) return Response.json({ fehler: 'Bitte anmelden.' }, { status: 401 })
   const { nummer, sprache } = await ctx.params
-  if (!istSprache(sprache) || !darfSprache(b, sprache)) return Response.json({ fehler: 'Keine Berechtigung für diese Sprache.' }, { status: 403 })
+  if (!istSprache(sprache) || !darfBearbeiten(b, sprache)) return Response.json({ fehler: 'Keine Berechtigung für diese Sprache.' }, { status: 403 })
   const f = await laden(nummer, sprache)
   if (!f) return Response.json({ fehler: 'Fassung nicht gefunden.' }, { status: 404 })
 

@@ -28,10 +28,14 @@ enum Anlass {
 enum FassungStatus {
   ENTWURF
   IN_PRUEFUNG
+  // vom Übersetzer fertig gemeldet, wartet auf das Okay der Chefredaktion
+  ZUR_FREIGABE
   FREIGEGEBEN
 }
 
 enum Rolle {
+  // lädt Admins ein und löscht sie
+  SUPERADMIN
   ADMIN
   REDAKTEUR
 }
@@ -41,8 +45,13 @@ model Benutzer {
   email         String           @unique
   name          String
   rolle         Rolle            @default(REDAKTEUR)
-  // Sprachen, die ein Redakteur bearbeiten und freigeben darf (Admins: alle)
+  // Sprachteams, in denen jemand übersetzt (Admins: alle)
   sprachen      String[]
+  // Sprachteams, die jemand leitet: Chefredaktion gibt frei
+  chefSprachen  String[]
+  // Sprachkenntnisse, z. B. {"de":"MUTTERSPRACHE","en":"GUT"}; Stufen in src/lib/rollen.ts
+  kenntnisse    Json           @default("{}")
+  geloescht     Boolean        @default(false)
   passwortHash  String?
   aktiv         Boolean          @default(true)
   // Einladungslink zum Setzen des Passworts (gespeichert als SHA-256 des Tokens)
@@ -54,6 +63,7 @@ model Benutzer {
   versionen     FassungVersion[]
   kommentare    Kommentar[]
   freigaben     Fassung[]        @relation("Freigabe")
+  zuteilungen   Fassung[]        @relation("Zuteilung")
 }
 
 // Anmeldung: Cookie enthält das Token, die Datenbank nur seinen SHA-256
@@ -129,6 +139,10 @@ model Fassung {
   freigegebenAm  DateTime?
   freigegebenVonId String?
   freigegebenVon Benutzer?     @relation("Freigabe", fields: [freigegebenVonId], references: [id])
+  // wer diese Fassung bearbeitet (von der Chefredaktion oder automatisch zugeteilt)
+  zugeteiltAnId  String?
+  zugeteiltAn    Benutzer?     @relation("Zuteilung", fields: [zugeteiltAnId], references: [id], onDelete: SetNull)
+  vorgelegtAm    DateTime?
   // Volltextindex (generierte Spalte, siehe Migration), von Prisma nicht gelesen
   suchtext       Unsupported("tsvector")?
   kommentare     Kommentar[]

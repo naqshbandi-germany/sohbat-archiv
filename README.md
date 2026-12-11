@@ -71,3 +71,16 @@ werden erledigt, neue kommen dazu. Die Datei trägt die Fassung und ihren Stand 
 Fassung wird abgelehnt, bei zwischenzeitlichen Änderungen gibt es eine Warnung. Die hochgeladene Datei wird mitgesichert.
 
 Prüfen, dass alle Fassungen verlustfrei durch Word gehen: `npx tsx --conditions=react-server skripte/word-test.ts`
+
+## Rollen und Sprachteams
+
+- **Super-Admin:** alles, lädt auch Admins ein und löscht sie. (`npm run admin` legt einen Super-Admin an.)
+- **Admin:** alle Sprachen, Angaben, Schlagworte; lädt die Redaktion ein und löscht sie.
+- **Redaktion:** jede Sprache hat ein Team. Übersetzerinnen und Übersetzer bearbeiten und legen „zur Freigabe vor“,
+  die **Chefredaktion** der Sprache teilt zu, gibt frei oder zurück. Im Menü zeigt eine Zahl, was auf die eigene Freigabe wartet.
+- **Sprachkenntnisse** pro Person: Muttersprache, fließend (etwa C1/C2), gut (etwa B2). Ins Team einer Sprache gehört nur,
+  wer sie als Muttersprache oder fließend spricht. Die Originalsprache der Sohbat (meist DE, manchmal EN) braucht mindestens „gut“.
+- **Zuteilung:** automatisch nach dem Import und per Knopf „Offene automatisch zuteilen“: an passende Teammitglieder mit den
+  wenigsten offenen Aufgaben, die Chefredaktion nur, wenn sonst niemand passt. Von Hand über „Zugeteilt an“.
+- **Löschen:** Wer noch nichts bearbeitet hat, wird ganz gelöscht; sonst bleiben Name und Beiträge im Verlauf, Zugang,
+  E-Mail-Adresse, Teams und Kenntnisse werden entfernt.
