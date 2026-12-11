@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useState } from 'react'
-import { ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannQuelle, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
+import { OHNE_ORIGINAL, ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
 import { benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
 
 const SPR = [['de', 'Deutsch'], ['en', 'Englisch'], ['tr', 'Türkisch'], ['fr', 'Französisch'], ['it', 'Italienisch']] as const
@@ -29,7 +29,7 @@ export function SprachFelder({ kenntnisse, team, mitTeam }: { kenntnisse: Kenntn
   const hinweise: string[] = []
   if (mitTeam) {
     for (const [l, n] of SPR) if (t[l] && !kannZielsprache(k, l)) hinweise.push(`Team ${n}: braucht Muttersprache oder fließend in ${n}.`)
-    if (Object.keys(t).length && !kannQuelle(k, 'de') && !kannQuelle(k, 'en')) hinweise.push('Weder Deutsch noch Englisch eingetragen: Die Originale der Sohbats sind fast immer in einer dieser Sprachen.')
+    if (Object.keys(t).length && !kannOriginal(k)) hinweise.push(OHNE_ORIGINAL)
   }
   return (
     <div className="sprachfelder">
@@ -61,7 +61,7 @@ export function SprachFelder({ kenntnisse, team, mitTeam }: { kenntnisse: Kenntn
       <details className="sf-hilfe">
         <summary>Was bedeuten die Stufen?</summary>
         <ul>{STUFEN.map((s) => <li key={s}><b>{STUFE_NAME[s]}:</b> {STUFE_HILFE[s]}</li>)}</ul>
-        <p>Ins Team einer Sprache gehört, wer sie als Muttersprache oder fließend spricht. Die Originalsprache der Sohbat (meist Deutsch, manchmal Englisch) sollte mindestens „gut“ sein, damit sie als Vorlage dient.</p>
+        <p>Ins Team einer Sprache gehört, wer sie als Muttersprache oder fließend spricht. Außerdem braucht es mindestens „gut“ in Deutsch oder Englisch, den Sprachen der Originale. Zugeteilt wird nur, wer die Originalsprache der jeweiligen Sohbat versteht.</p>
       </details>
       {hinweise.map((h) => <p key={h} className="warn">{h}</p>)}
     </div>

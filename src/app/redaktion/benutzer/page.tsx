@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { adminNoetig } from '@/lib/auth'
 import { SPRACHEN } from '@/lib/i18n'
-import { ROLLE_NAME, STUFE_KURZ, STUFE_NAME, darfVerwalten, kannQuelle, kenntnisseLesen } from '@/lib/rollen'
+import { ROLLE_NAME, STUFE_KURZ, STUFE_NAME, darfVerwalten, kannOriginal, kenntnisseLesen } from '@/lib/rollen'
 import { BenutzerBearbeiten, NeuerBenutzer } from './formulare'
 
 export const metadata = { title: 'Benutzer' }
@@ -29,7 +29,7 @@ export default async function Benutzer() {
           const k = kenntnisseLesen(b.kenntnisse)
           const team = Object.fromEntries(b.sprachen.map((l) => [l, b.chefSprachen.includes(l) ? 'CHEF' : 'MITGLIED']))
           const kannAendern = b.id === ich.id || darfVerwalten(ich, b)
-          const keinOriginal = b.rolle === 'REDAKTEUR' && !kannQuelle(k, 'de') && !kannQuelle(k, 'en')
+          const keinOriginal = b.rolle === 'REDAKTEUR' && !kannOriginal(k)
           return (
             <details key={b.id} className={`karte b-person${b.aktiv ? '' : ' inaktiv'}`}>
               <summary>

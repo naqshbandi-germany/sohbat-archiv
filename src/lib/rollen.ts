@@ -21,6 +21,11 @@ export const kannZielsprache = (k: Kenntnisse, sprache: string) => k[sprache] ==
 /** Original als Vorlage lesen: mindestens gut. */
 export const kannQuelle = (k: Kenntnisse, sprache: string) => !!k[sprache]
 
+/** Originale sind Deutsch oder Englisch: Wer übersetzt, muss mindestens eine davon gut verstehen. */
+export const ORIGINALSPRACHEN = ['de', 'en'] as const
+export const kannOriginal = (k: Kenntnisse) => ORIGINALSPRACHEN.some((l) => kannQuelle(k, l))
+export const OHNE_ORIGINAL = 'Für ein Sprachteam braucht es mindestens gute Kenntnisse in Deutsch oder Englisch, den Sprachen der Originale.'
+
 export type Person = { rolle: 'SUPERADMIN' | 'ADMIN' | 'REDAKTEUR'; sprachen: string[]; chefSprachen: string[] }
 
 export const istAdmin = (b: Pick<Person, 'rolle'>) => b.rolle === 'SUPERADMIN' || b.rolle === 'ADMIN'

@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { adminNoetig, anmeldungNoetig, einladungErstellen } from '@/lib/auth'
 import { SPRACHEN } from '@/lib/i18n'
-import { STUFEN, darfVerwalten, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
+import { OHNE_ORIGINAL, STUFEN, darfVerwalten, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
 
 export type Werte = { name: string; email: string; rolle: string; kenntnisse: Kenntnisse; team: Record<string, string> }
 export type BenutzerMeldung = { fehler?: string; ok?: string; link?: string; fuer?: string; werte?: Werte; nr?: number } | undefined
@@ -35,6 +35,7 @@ function teamDaten(w: Werte, rolle: z.infer<typeof Rolle>) {
   if (!sprachen.length) return 'Bitte mindestens ein Sprachteam auswählen.'
   const ungeeignet = sprachen.filter((l) => !kannZielsprache(w.kenntnisse, l))
   if (ungeeignet.length) return `Für das Team ${ungeeignet.map((l) => l.toUpperCase()).join(', ')} braucht es Muttersprache oder fließende Kenntnisse in dieser Sprache.`
+  if (!kannOriginal(w.kenntnisse)) return OHNE_ORIGINAL
   return { sprachen, chefSprachen: sprachen.filter((l) => w.team[l] === 'CHEF') }
 }
 
@@ -111,6 +112,7 @@ export async function kenntnisseSpeichern(_: BenutzerMeldung, form: FormData): P
   if (ich.rolle === 'REDAKTEUR' && fehlend.length) {
     return { fehler: `Für dein Team ${fehlend.map((l) => l.toUpperCase()).join(', ')} braucht es Muttersprache oder fließend. Bitte sprich mit einem Admin, wenn das nicht stimmt.`, nr: Date.now() }
   }
+  if (ich.rolle === 'REDAKTEUR' && ich.sprachen.length && !kannOriginal(w.kenntnisse)) return { fehler: OHNE_ORIGINAL, nr: Date.now() }
   await prisma.benutzer.update({ where: { id: ich.id }, data: { kenntnisse: w.kenntnisse } })
   revalidatePath('/redaktion', 'layout')
   return { ok: 'Gespeichert.', nr: Date.now() }
