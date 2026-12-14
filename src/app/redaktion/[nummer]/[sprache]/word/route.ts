@@ -126,7 +126,8 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
 
   const teile = [
     textNeu ? `${geaendert} Absätze geändert` : 'Text unverändert',
-    ...(titelNeu ? ['Titel geändert'] : []),
+    ...(titelNeu ? [`Titel: „${titel}“`] : []),
+    ...(w.kopf.length ? [`Kopfzeilen weggelassen: ${w.kopf.map((k) => `„${k}“`).join(', ')}`] : []),
     `${neu.length} neue Kommentare`,
     `${erledigen.length} Kommentare erledigt`,
   ]

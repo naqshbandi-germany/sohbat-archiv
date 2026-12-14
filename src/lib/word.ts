@@ -152,11 +152,16 @@ function auszeichnen(ts: Teil[]) {
     if (!m[2]) return t.text
     const mk = t.b ? '**' : '_'
     return `${m[1]}${mk}${m[2]}${mk}${m[3]}`
-  }).join('').replace(/[ \t]+/g, ' ').trim()
+  }).join('').replace(/[ \t]+/g, ' ')
+    // WhatsApp-Fett mit einem Sternchen (*fett*) wie **fett** behandeln
+    .replace(/(?<![\p{L}\p{N}*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\p{L}\p{N}*])/gu, '**$1**')
+    .trim()
 }
 
 export type WordInhalt = {
   titel: string | null
+  /** am Anfang erkannte und übersprungene Kopfzeilen */
+  kopf: string[]
   absaetze: string[]
   kommentare: (WordKommentar & { erledigt: boolean; antwort: boolean })[]
   eigenschaften: Record<string, string>
@@ -192,13 +197,36 @@ export async function wordLesen(daten: ArrayBuffer | Uint8Array): Promise<WordIn
   }
 
   let titel: string | null = null
+  const kopf: string[] = []
   const absaetze: string[] = []
   const absatzVon = new Map<number, number>() // Blocknummer → Absatznummer
+  const ohneZeichen = (t: string) => t.replace(/\*\*|(^|\s)_|_($|\s)/g, '$1$2').trim()
+  const texte = bloecke.map((b) => auszeichnen(b.teile))
+  const belegt = texte.map((t, i) => (t ? i : -1)).filter((i) => i >= 0)
+  const hatTitelStil = bloecke.some((b) => /^(title|titel)$/.test(b.stil))
+  let anfang = true // noch vor dem ersten Absatz des eigentlichen Textes
   for (const [i, b] of bloecke.entries()) {
-    const text = auszeichnen(b.teile)
+    const text = texte[i]
     if (!text) continue
-    if (/^(title|titel)$/.test(b.stil)) { titel ??= text.replace(/\*\*|(^|\s)_|_($|\s)/g, '$1$2').trim(); continue }
+    if (/^(title|titel)$/.test(b.stil)) { titel ??= ohneZeichen(text); continue }
     if (/^(subtitle|untertitel)$/.test(b.stil)) continue
+    if (anfang) {
+      // Dateien aus dem Sohbat-Skill oder eigene Dateien: Titel als erste Überschrift bzw. erste Zeile,
+      // darunter Kopfzeilen (Sprecher, Anlass/Datum/Ort, „Traduction française“). Die gehören nicht in den Text.
+      const klar = ohneZeichen(text)
+      const nachfolger = belegt.find((j) => j > i)
+      const ersteZeile = belegt[0] === i
+      const ueberschrift = /heading|berschrift/.test(b.stil)
+      if (!hatTitelStil && titel == null && ersteZeile && klar.length <= 150 &&
+          (/heading1|berschrift1/.test(b.stil) || (!/[.!?…:]$/.test(klar) && nachfolger != null && istKopfzeile(ohneZeichen(texte[nachfolger]))))) {
+        titel = klar.replace(/^#+\s*/, ''); continue
+      }
+      // weitere kurze Überschriften am Anfang einer fremden Datei („Big Dhikr“, „Şeyh Hassan Sohbeti“) sind ebenfalls Kopf
+      if (istKopfzeile(klar) || (!hatTitelStil && ueberschrift && klar.length <= 120 && klar.split(/\s+/).length <= 12 && !/[.!…]$/.test(klar))) {
+        kopf.push(klar); continue
+      }
+      anfang = false
+    }
     absatzVon.set(i, absaetze.length)
     // Überschriften- und Zitat-Formatvorlagen, auch in deutschem Word („berschrift2“, „Zitat“)
     if (/heading|berschrift/.test(b.stil)) absaetze.push('# ' + text)
@@ -236,7 +264,16 @@ export async function wordLesen(daten: ArrayBuffer | Uint8Array): Promise<WordIn
   for (const m of (await lies('docProps/custom.xml')).matchAll(/<property\b[^>]*name="([^"]+)"[^>]*>\s*<vt:\w+>([\s\S]*?)<\/vt:\w+>/g)) {
     eigenschaften[m[1]] = xmlText(m[2])
   }
-  return { titel, absaetze, kommentare, eigenschaften }
+  return { titel, kopf, absaetze, kommentare, eigenschaften }
+}
+
+/** Kopfzeile einer Sohbat: „Sohbat Sheikh Hassan“, „Khatm, 3 décembre 2026, Schleiden“, „Traduction française“. */
+export function istKopfzeile(t: string) {
+  if (!t || t.length > 160) return false
+  if (/^(sohbat|sohbet|صحبة)(\s|$)|\bsohbeti$/i.test(t)) return true
+  if (/(übersetzung|translation|traduction|traduzione|çeviri|tercüme|traducción|ترجمة|transkription|transcription|trascrizione|transcripción)/i.test(t) && t.split(/\s+/).length <= 6) return true
+  // Anlass, Datum, Ort: eine Jahreszahl und höchstens ein Satzzeichen am Ende, keine ganze Aussage
+  return /(^|\D)(19|20)\d{2}(\D|$)|[٠-٩]{4}/.test(t) && t.split(/\s+/).length <= 14 && !/[.!?…]$/.test(t)
 }
 
 /** Vergleichsform: Leerraum und Leerzeichen an Auszeichnungen (*, _) zählen nicht. */
