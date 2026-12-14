@@ -33,7 +33,7 @@ function lesen(form: FormData): Werte {
 function teamDaten(w: Werte, rolle: z.infer<typeof Rolle>) {
   if (rolle !== 'REDAKTEUR') return { sprachen: [], chefSprachen: [] }
   const sprachen = Object.keys(w.team)
-  if (!sprachen.length) return 'Bitte mindestens ein Sprachteam auswählen.'
+  if (!sprachen.length) return { sprachen: [], chefSprachen: [] } // Team kann später zugeordnet werden, wenn die Kenntnisse eingetragen sind
   const ungeeignet = sprachen.filter((l) => !kannZielsprache(w.kenntnisse, l))
   if (ungeeignet.length) return `Für das Team ${ungeeignet.map((l) => l.toUpperCase()).join(', ')} braucht es Muttersprache oder fließende Kenntnisse in dieser Sprache.`
   if (!kannOriginal(w.kenntnisse)) return OHNE_ORIGINAL
