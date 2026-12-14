@@ -39,7 +39,7 @@ export default async function Benutzer() {
                   {b.rolle === 'REDAKTEUR' && b.sprachen.map((l) => <span key={l} className={`pill team${b.chefSprachen.includes(l) ? ' chef' : ''}`}>{l.toUpperCase()}{b.chefSprachen.includes(l) ? ' · Chef' : ''}</span>)}
                 </span>
                 <span className="b-kenntnis" title="M = Muttersprache, F = fließend, G = gut">
-                  {SPRACHEN.filter((l) => k[l]).map((l) => <span key={l} className={`kn kn-${k[l]}`} title={`${l.toUpperCase()}: ${STUFE_NAME[k[l]!]}`}>{l.toUpperCase()} {STUFE_KURZ[k[l]!]}</span>)}
+                  {SPRACHEN.filter((l) => k[l] && k[l] !== 'KEINE').map((l) => <span key={l} className={`kn kn-${k[l]}`} title={`${l.toUpperCase()}: ${STUFE_NAME[k[l]!]}`}>{l.toUpperCase()} {STUFE_KURZ[k[l]!]}</span>)}
                   {!Object.keys(k).length && <small className="mut">Sprachkenntnisse fehlen</small>}
                   {keinOriginal && <small className="warn-k">kein DE/EN</small>}
                 </span>

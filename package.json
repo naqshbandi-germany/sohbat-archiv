@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "import": "tsx skripte/import.ts",
+    "import": "tsx --conditions=react-server skripte/import.ts",
     "admin": "tsx skripte/admin-anlegen.ts",
     "schlagworte": "tsx skripte/schlagworte.ts"
   },

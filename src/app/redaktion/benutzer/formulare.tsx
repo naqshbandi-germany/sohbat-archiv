@@ -2,7 +2,7 @@
 
 import { SPRACHEN, TEXTE } from '@/lib/i18n'
 import { startTransition, useActionState, useState } from 'react'
-import { OHNE_ORIGINAL, ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
+import { KEINE_ANGABE, OHNE_ORIGINAL, ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
 import { benachrichtigungenSetzen, benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
 
 const SPR = SPRACHEN.map((l) => [l, TEXTE.de.sprachname[l]] as const)
@@ -44,7 +44,7 @@ export function SprachFelder({ kenntnisse, team, mitTeam }: { kenntnisse: Kenntn
               <td>{n}</td>
               <td>
                 <select name={`kenntnis_${l}`} value={k[l] ?? ''} aria-label={`Kenntnisse ${n}`} onChange={(e) => setK({ ...k, [l]: (e.target.value || undefined) as Stufe | undefined })}>
-                  <option value="">keine / wenig</option>
+                  <option value="">{KEINE_ANGABE}</option>
                   {STUFEN.map((s) => <option key={s} value={s}>{STUFE_NAME[s]}</option>)}
                 </select>
               </td>

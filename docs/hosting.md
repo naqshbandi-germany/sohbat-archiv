@@ -91,3 +91,16 @@ Ohne die beiden Variablen unten wird nichts verschickt; Einladungslinks werden d
 
 Jede Person kann Benachrichtigungen unter „Mein Profil“ abschalten. Einladungen kommen immer.
 Ausprobieren ohne Versand: `npx tsx --conditions=react-server skripte/mail-test.ts`
+
+## Upload-Schnittstelle für den Sohbat-Skill
+
+Damit der Sohbat-Skill neue Sohbats direkt ins Online-Archiv lädt:
+
+1. Einen Schlüssel erzeugen (PowerShell, im Projektordner):
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+2. In Vercel unter **Settings → Environment Variables**: `UPLOAD_SCHLUESSEL` = dieser Wert, **geheim**
+   („Sensitive“ anhaken), nur **Production**. Danach **Redeploy**.
+3. Denselben Wert in der lokalen `.env` des Projekts als `UPLOAD_SCHLUESSEL=…` eintragen (ohne
+   Anführungszeichen); dort liest ihn `skripte/hochladen.py`.
+
+Probe: `python skripte/hochladen.py <JJMMTT>` gibt pro Sohbat aus, was übernommen wurde.

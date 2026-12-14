@@ -21,7 +21,7 @@ Technik: Next.js 16, Prisma 5, Postgres-Volltextsuche mit Wortstämmen je Sprach
 | Name | Art | Zweck |
 |---|---|---|
 | `DATABASE_URL` | **geheim** | Verbindung zur Postgres-Datenbank |
-| `UPLOAD_TOKEN` | **geheim** | Schlüssel, mit dem der Sohbat-Skill hochlädt (folgt) |
+| `UPLOAD_SCHLUESSEL` | **geheim** | Schlüssel, mit dem der Sohbat-Skill hochlädt (mindestens 32 Zeichen) |
 | `NICHT_INDEXIEREN` | öffentlich | `1` = Suchmaschinen sollen die Seite nicht aufnehmen (vor dem Start) |
 
 Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hosting.md](docs/hosting.md).
@@ -59,8 +59,23 @@ Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hos
 
 ## Als Nächstes
 
-- Der Sohbat-Skill soll Übersetzungen mit Word-Kommentaren zu unsicheren Stellen liefern.
-- Upload-Schnittstelle für den Sohbat-Skill; Schlagwort-Liste in allen Sprachen.
+- PDFs der Übersetzungen nach der Freigabe in der Redaktion neu erzeugen (heute: PDF aus Claudes Entwurf).
+
+## Hochladen ins Online-Archiv
+
+Der Sohbat-Skill lädt eine Sohbat aus ihrem Ordner direkt ins Archiv:
+
+```
+python skripte/hochladen.py 261204            # ins Online-Archiv (ARCHIV_URL)
+python skripte/hochladen.py 261204 --ziel http://localhost:3100
+```
+
+Gelesen wird wie beim Import (`export_ordner.py`). Über `POST /api/upload/sohbat` kommen Angaben,
+freigegebene DE/EN-Fassungen und Claudes Entwürfe mit Kommentaren; die Antwort nennt die fehlenden
+Dateien, die einzeln per `PUT /api/upload/datei` folgen (höchstens 4,4 MB, Grenze von Vercel). Danach laufen
+Korrekturen, Schlagwort-Vorschläge und die Zuteilung samt Mail. Was die Redaktion schon bearbeitet hat und
+geprüfte Angaben werden nicht überschrieben; wiederholtes Hochladen ist unschädlich.
+Zugang: `Authorization: Bearer <UPLOAD_SCHLUESSEL>`; ohne die Variable ist die Schnittstelle abgeschaltet.
 
 ## Word-Weg in der Redaktion
 

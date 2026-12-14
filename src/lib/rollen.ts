@@ -1,14 +1,18 @@
 /** Rollen, Sprachteams und Sprachkenntnisse (auch im Browser nutzbar, ohne Datenbank). */
 
-export const STUFEN = ['MUTTERSPRACHE', 'FLIESSEND', 'GUT'] as const
+// „keine / wenig“ wird gespeichert, damit man sieht, dass die Angabe gemacht wurde; ohne Eintrag gilt „k. A.“
+export const STUFEN = ['MUTTERSPRACHE', 'FLIESSEND', 'GUT', 'KEINE'] as const
 export type Stufe = (typeof STUFEN)[number]
-export const STUFE_NAME: Record<Stufe, string> = { MUTTERSPRACHE: 'Muttersprache', FLIESSEND: 'fließend', GUT: 'gut' }
-export const STUFE_KURZ: Record<Stufe, string> = { MUTTERSPRACHE: 'M', FLIESSEND: 'F', GUT: 'G' }
+export const STUFE_NAME: Record<Stufe, string> = { MUTTERSPRACHE: 'Muttersprache', FLIESSEND: 'fließend', GUT: 'gut', KEINE: 'keine / wenig' }
+export const STUFE_KURZ: Record<Stufe, string> = { MUTTERSPRACHE: 'M', FLIESSEND: 'F', GUT: 'G', KEINE: '–' }
 export const STUFE_HILFE: Record<Stufe, string> = {
   MUTTERSPRACHE: 'aufgewachsen mit der Sprache',
   FLIESSEND: 'sicher in Wort und Schrift, auch bei religiösen Begriffen (etwa C1/C2)',
   GUT: 'versteht gesprochene und geschriebene Texte sicher, schreibt aber nicht stilsicher (etwa B2)',
+  KEINE: 'reicht nicht zum Übersetzen oder als Vorlage',
 }
+/** „k. A.“: noch nichts angegeben (Voreinstellung). */
+export const KEINE_ANGABE = 'k. A. (nicht bekannt)'
 export type Kenntnisse = Partial<Record<string, Stufe>>
 
 export function kenntnisseLesen(json: unknown): Kenntnisse {
@@ -19,7 +23,7 @@ export function kenntnisseLesen(json: unknown): Kenntnisse {
 /** Übersetzen in eine Sprache: Muttersprache oder fließend. */
 export const kannZielsprache = (k: Kenntnisse, sprache: string) => k[sprache] === 'MUTTERSPRACHE' || k[sprache] === 'FLIESSEND'
 /** Original als Vorlage lesen: mindestens gut. */
-export const kannQuelle = (k: Kenntnisse, sprache: string) => !!k[sprache]
+export const kannQuelle = (k: Kenntnisse, sprache: string) => !!k[sprache] && k[sprache] !== 'KEINE'
 
 /** Originale sind Deutsch oder Englisch: Wer übersetzt, muss mindestens eine davon gut verstehen. */
 export const ORIGINALSPRACHEN = ['de', 'en'] as const
