@@ -92,6 +92,9 @@ Prüfen, dass alle Fassungen verlustfrei durch Word gehen: `npx tsx --conditions
 - **Admin:** alle Sprachen, Angaben, Schlagworte; lädt die Redaktion ein und löscht sie.
 - **Redaktion:** jede Sprache hat ein Team. Übersetzerinnen und Übersetzer bearbeiten und legen „zur Freigabe vor“,
   die **Chefredaktion** der Sprache teilt zu, gibt frei oder zurück. Im Menü zeigt eine Zahl, was auf die eigene Freigabe wartet.
+  Unter **„Mein Team“** lädt die Chefredaktion Übersetzer/innen in ihre Sprachen ein (nur als Übersetzer/in, nur
+  eigene Sprachen), erneuert Einladungslinks (nur solange noch kein Passwort gesetzt ist) und nimmt Leute aus dem Team.
+  Konten löschen, Rollen und Chefredaktion vergeben bleibt bei den Admins.
 - **Sprachkenntnisse** pro Person: Muttersprache, fließend (etwa C1/C2), gut (etwa B2). Ins Team einer Sprache gehört nur,
   wer sie als Muttersprache oder fließend spricht. Dazu mindestens „gut“ in Deutsch oder Englisch (Pflicht); zugeteilt wird nur, wer die Originalsprache der Sohbat versteht.
 - **Zuteilung:** automatisch nach dem Import und per Knopf „Offene automatisch zuteilen“: an passende Teammitglieder mit den

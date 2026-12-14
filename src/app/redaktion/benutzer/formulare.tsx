@@ -8,7 +8,7 @@ import { benachrichtigungenSetzen, benutzerAendern, benutzerAnlegen, benutzerLoe
 const SPR = SPRACHEN.map((l) => [l, TEXTE.de.sprachname[l]] as const)
 type Rolle = keyof typeof ROLLE_NAME
 
-function Meldung({ m }: { m: BenutzerMeldung }) {
+export function Meldung({ m }: { m: BenutzerMeldung }) {
   const [kopiert, setKopiert] = useState(false)
   if (m?.fehler) return <p className="fehler" role="alert">{m.fehler}</p>
   if (m?.ok) return <p className="okm" role="status">{m.ok}</p>
