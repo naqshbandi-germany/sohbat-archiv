@@ -50,24 +50,24 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
   type Zeile = (typeof offen)[number]
   const tabelle = (zeilen: Zeile[], zuteilbar: boolean) => (
     <div className="tw">
-      <table className="stack">
-        <thead><tr><th>Sohbat</th><th>Sprache</th><th>Status</th><th>Zugeteilt an</th><th>Offene Kommentare</th><th>Zuletzt</th></tr></thead>
+      <table className="stack offen-tab">
+        <thead><tr><th>Sohbat</th><th className="c-spr">Sprache</th><th className="c-st">Status</th><th className="c-an">Zugeteilt an</th><th className="c-kom">Offene Kommentare</th><th className="c-zul">Zuletzt</th></tr></thead>
         <tbody>
           {zeilen.map((f) => (
             <tr key={f.id}>
               <td data-l="Sohbat">
-                <Link className="titel" href={`/redaktion/${f.sohbatNummer}/${f.sprache}`}>{segen(f.titel)}</Link>
+                <Link className="titel" href={`/redaktion/${f.sohbatNummer}/${f.sprache}`} lang={f.sprache} dir={f.sprache === 'ar' ? 'rtl' : undefined}>{segen(f.titel)}</Link>
                 <small className="mut"> {datumLang(f.sohbat.datum, 'de')} · {t.anlaesse[f.sohbat.anlass]} · Original {f.sohbat.originalsprachen.map((o) => o.toUpperCase()).join('/')}</small>
               </td>
-              <td data-l="Sprache">{f.sprache.toUpperCase()}{f.maschinell && <span className="pill">Claude</span>}</td>
-              <td data-l="Status"><span className={`st st-${f.status}`}>{STATUS[f.status]}</span></td>
-              <td data-l="Zugeteilt an">
+              <td data-l="Sprache" className="c-spr"><span className="spr-code">{f.sprache.toUpperCase()}</span>{f.maschinell && <span className="pill">Claude</span>}</td>
+              <td data-l="Status" className="c-st"><span className={`st st-${f.status}`}>{STATUS[f.status]}</span></td>
+              <td data-l="Zugeteilt an" className="c-an">
                 {zuteilbar && teams.has(f.sprache)
                   ? <Zuteilung fassung={f.id} an={f.zugeteiltAn?.id ?? null} team={bewerten(teams.get(f.sprache)!, f.sprache, f.sohbat.originalsprachen)} />
                   : f.zugeteiltAn?.name ?? <span className="mut">–</span>}
               </td>
-              <td data-l="Offene Kommentare" className="zahl">{f._count.kommentare}</td>
-              <td data-l="Zuletzt">{f.versionen[0] ? `${f.versionen[0].autor?.name ?? 'Claude'}, ${f.versionen[0].erstelltAm.toLocaleDateString('de-DE')}` : '–'}</td>
+              <td data-l="Offene Kommentare" className="zahl c-kom">{f._count.kommentare}</td>
+              <td data-l="Zuletzt" className="c-zul">{f.versionen[0] ? <>{f.versionen[0].autor?.name ?? 'Claude'}<small className="mut">{f.versionen[0].erstelltAm.toLocaleDateString('de-DE')}</small></> : '–'}</td>
             </tr>
           ))}
         </tbody>

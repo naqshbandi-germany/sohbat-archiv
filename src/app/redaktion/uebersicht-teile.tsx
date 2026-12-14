@@ -11,7 +11,7 @@ export function Zuteilung({ fassung, an, team }: { fassung: string; an: string |
   return (
     <form key={an ?? ''} action={zuteilen}>
       <input type="hidden" name="fassung" value={fassung} />
-      <select name="an" defaultValue={an ?? ''} aria-label="Zugeteilt an" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+      <select className="zuteil" name="an" defaultValue={an ?? ''} aria-label="Zugeteilt an" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
         <option value="">– niemand –</option>
         {sortiert.map((k) => (
           <option key={k.id} value={k.id}>

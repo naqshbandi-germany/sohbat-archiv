@@ -280,3 +280,24 @@ textarea:lang(ar),input:lang(ar){font-family:var(--f-naskh),var(--ui),sans-serif
 .stat tfoot td{font-weight:700;border-bottom:0}
 .stat-scroll{overflow-x:auto}
 .klein{font-size:13px}
+
+/* Übersicht: offene Übersetzungen, feste Spalten */
+@media (min-width:761px){
+  .offen-tab{table-layout:fixed}
+  .offen-tab td{vertical-align:middle}
+  .offen-tab .c-spr{width:84px}
+  .offen-tab .c-st{width:130px}
+  .offen-tab .c-an{width:230px}
+  .offen-tab .c-kom{width:104px;text-align:center}
+  .offen-tab .c-zul{width:120px}
+}
+.offen-tab .spr-code{font-weight:700}
+.offen-tab td.c-zul small{margin-inline-start:6px}
+@media (min-width:761px){
+  .offen-tab td.c-spr{line-height:1.2}
+  .offen-tab .spr-code{display:block}
+  .offen-tab td.c-spr .pill{margin:4px 0 0}
+  .offen-tab td.c-zul small{display:block;margin:0}
+}
+select.zuteil{width:100%;max-width:230px;font:inherit;font-size:14px;padding:6px 28px 6px 10px;min-height:36px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--ink);text-overflow:ellipsis}
+.offen-tab td:first-child small{display:block;margin-top:3px}
