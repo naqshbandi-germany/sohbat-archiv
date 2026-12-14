@@ -15,6 +15,7 @@ Einstellungen (Umgebungsvariable oder Zeile in der .env dieses Projekts):
     SOHBAT_ORDNER       Standard: OneDrive\\Dokumente\\Sohbats
 """
 import json
+import re
 import os
 import sys
 import urllib.error
@@ -56,6 +57,17 @@ def anfrage(methode, url, schluessel, daten, typ):
         raise SystemExit(f'Archiv nicht erreichbar ({url.split("/api")[0]}): {e.reason}')
 
 
+def videodauer(video_id):
+    """Dauer in Minuten von der YouTube-Seite; ohne Erfolg None (dann trägt man sie unter „Sohbats prüfen“ ein)."""
+    try:
+        req = urllib.request.Request(f'https://www.youtube.com/watch?v={video_id}', headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'de'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            m = re.search(r'"lengthSeconds":"(\d+)"', r.read().decode('utf-8', errors='replace'))
+        return round(int(m.group(1)) / 60) if m else None
+    except (OSError, ValueError):
+        return None
+
+
 def main():
     args = sys.argv[1:]
     ziel = None
@@ -84,6 +96,8 @@ def main():
                         for d in o['dateien']]
         for f in o['fassungen'] + o['entwuerfe']:
             f.pop('datei', None)
+        if o.get('youtube'):
+            o['dauerMinuten'] = videodauer(o['youtube'])
         r = anfrage('POST', f'{ziel}/api/upload/sohbat', schluessel, json.dumps(o, ensure_ascii=False).encode(), 'application/json')
         teile = []
         if r['freigegeben']:
@@ -104,6 +118,8 @@ def main():
             q = urllib.parse.urlencode({'nummer': nummer, 'name': d['name'], 'art': d['art'], 'sprache': d['sprache'] or '', 'sha256': d['sha256']})
             anfrage('PUT', f'{ziel}/api/upload/datei?{q}', schluessel, inhalt, 'application/octet-stream')
             neu += 1
+        if o.get('youtube'):
+            teile.append(f'Video {o["youtube"]}' + (f' ({o["dauerMinuten"]} Min.)' if o.get('dauerMinuten') else ''))
         print(f'{nummer}: {" · ".join(teile)} · {neu} neue Dateien · {r["zugeteilt"]} zugeteilt')
         print(f'  {ziel}/redaktion/sohbats/{nummer}')
 

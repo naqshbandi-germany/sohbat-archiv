@@ -22,7 +22,7 @@ export type UFassung = {
   kommentare: { autor: string; zitat: string; text: string }[]
 }
 export type UDatei = { name: string; art: string; sprache: string | null; sha256: string }
-export type UOrdner = { nummer: string; fassungen: UFassung[]; entwuerfe?: UFassung[]; dateien: UDatei[] }
+export type UOrdner = { nummer: string; fassungen: UFassung[]; entwuerfe?: UFassung[]; dateien: UDatei[]; youtube?: string | null; dauerMinuten?: number | null }
 
 export type Ergebnis = { nummer: string; freigegeben: string[]; entwuerfe: string[]; uebersprungen: string[] }
 
@@ -110,6 +110,8 @@ export async function ordnerUebernehmen(o: UOrdner, notiz = 'Import aus dem Sohb
     datum, anlass, sprecherId: sprecher.id, ortId: ort?.id ?? null,
     ...(zusatz && { anlassZusatz: zusatz }),
     ...(originale.length && { originalsprachen: originale }),
+    ...(o.youtube && { youtubeUrl: `https://www.youtube.com/watch?v=${o.youtube}` }),
+    ...(o.youtube && o.dauerMinuten && { dauerMinuten: o.dauerMinuten }),
   }
   const vorhanden = await prisma.sohbat.findUnique({ where: { nummer: n } })
   // vom Admin geprüfte Angaben nicht überschreiben

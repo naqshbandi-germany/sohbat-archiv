@@ -18,6 +18,8 @@ const Fassung = z.object({
 const Ordner = z.object({
   nummer: z.string().regex(NUMMER),
   fassungen: z.array(Fassung).max(7),
+  youtube: z.string().regex(/^[A-Za-z0-9_-]{11}$/).nullish(),
+  dauerMinuten: z.number().int().min(1).max(600).nullish(),
   entwuerfe: z.array(Fassung).max(7).optional(),
   dateien: z.array(z.object({
     name: z.string().min(1).max(250),

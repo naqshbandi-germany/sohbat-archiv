@@ -186,7 +186,29 @@ def ordner_lesen(haupt, nummer, pdf_ordner):
             gesehen.add(h)
             d['sha256'] = h
             eindeutig.append(d)
-    return {'nummer': nummer, 'fassungen': list(fassungen.values()), 'entwuerfe': entwuerfe, 'dateien': eindeutig}
+    return {'nummer': nummer, 'fassungen': list(fassungen.values()), 'entwuerfe': entwuerfe, 'dateien': eindeutig,
+            'youtube': youtube_finden(pfad)}
+
+
+YOUTUBE = re.compile(r'(?:youtube\.com/(?:watch\?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})')
+
+
+def youtube_finden(pfad):
+    """Video-ID aus der Beschreibung (…_titel-beschreibung.md, Zeile „Video: …“) oder den WordPress-Dateien in _arbeit."""
+    kandidaten = sorted(os.path.join(pfad, n) for n in os.listdir(pfad) if n.lower().endswith('.md'))
+    arbeit = os.path.join(pfad, '_arbeit')
+    if os.path.isdir(arbeit):
+        kandidaten += sorted(os.path.join(arbeit, n) for n in os.listdir(arbeit)
+                             if re.search(r'wordpress.*\.html$|\.md$', n, re.I))
+    for k in kandidaten:
+        try:
+            with open(k, encoding='utf-8', errors='replace') as f:
+                m = YOUTUBE.search(f.read())
+        except OSError:
+            continue
+        if m:
+            return m.group(1)
+    return None
 
 
 def main():
