@@ -17,11 +17,15 @@
     "schlagworte": "tsx skripte/schlagworte.ts"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/client": "^5.22.0",
+    "@sparticuz/chromium": "^158.0.1",
     "bcryptjs": "^2.4.3",
     "docx": "^9.16.2",
     "jszip": "^3.10.2",
     "next": "^16.5.1",
+    "pdf-lib": "^1.17.1",
+    "puppeteer-core": "^26.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",

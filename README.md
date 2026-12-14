@@ -106,3 +106,11 @@ Unter „Statistik“ (nur Admins) stehen Aufrufe der Leseseiten und PDF-Downloa
 Sohbat, dazu die Browsersprache der Leser. Gezählt wird anonym in der Tabelle `Zaehler` (Summen pro Tag, keine
 Cookies, keine IP-Adressen) über `navigator.sendBeacon` an `/api/zaehlen`; Neuladen in derselben Sitzung zählt
 nicht doppelt (sessionStorage), bekannte Roboter werden ignoriert. Deshalb ist kein Cookie-Hinweis nötig.
+
+## PDFs
+
+Beim Freigeben einer Fassung erzeugt das Archiv das PDF selbst (`src/lib/pdf.ts`), in der Gestaltung der
+Word-Vorlage (Bilder und Schriften in `vorlage/`). Korrekturen an einer freigegebenen Fassung macht nur
+die Chefredaktion; sie sind sofort auf der Website, das PDF erzeugt man danach mit „PDF neu erzeugen“.
+Öffentlich angeboten wird je Sprache das neueste PDF. Lokal setzt Chrome oder Edge den Text
+(`CHROMIUM_PFAD`, öffentlich, falls nicht gefunden), auf Vercel `@sparticuz/chromium`.

@@ -145,6 +145,9 @@ model Fassung {
   zugeteiltAnId  String?
   zugeteiltAn    Benutzer?     @relation("Zuteilung", fields: [zugeteiltAnId], references: [id], onDelete: SetNull)
   vorgelegtAm    DateTime?
+  // zuletzt im Archiv erzeugtes PDF und der Textstand, aus dem es stammt (siehe lib/pdf.ts)
+  pdfDateiId     String?
+  pdfMerkmal     String?
   // Volltextindex (generierte Spalte, siehe Migration), von Prisma nicht gelesen
   suchtext       Unsupported("tsvector")?
   kommentare     Kommentar[]

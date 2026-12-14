@@ -5,8 +5,9 @@ import { prisma } from '@/lib/prisma'
 import { anmeldungNoetig } from '@/lib/auth'
 import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { mailFreigegeben, mailVorgelegt, mailZurueckgegeben } from '@/lib/mail'
+import { pdfErzeugen } from '@/lib/pdf'
 
-export type Ergebnis = { ok: true; stand: string } | { ok: false; fehler: string }
+export type Ergebnis = { ok: true; stand: string; hinweis?: string } | { ok: false; fehler: string }
 
 async function fassungMitRecht(fassungId: string, recht: 'bearbeiten' | 'freigeben' = 'bearbeiten') {
   const b = await anmeldungNoetig()
@@ -26,6 +27,9 @@ function neuLaden(nummer: string, sprache: string) {
 /** Speichert Titel und Text als neue Version. `stand` schützt davor, fremde Änderungen zu überschreiben. */
 export async function speichern(fassungId: string, stand: string, titel: string, text: string): Promise<Ergebnis> {
   const { b, f } = await fassungMitRecht(fassungId)
+  if (f.status === 'FREIGEGEBEN' && !darfFreigeben(b, f.sprache)) {
+    return { ok: false, fehler: 'Diese Fassung ist freigegeben. Korrekturen macht jetzt die Chefredaktion.' }
+  }
   if (f.aktualisiertAm.toISOString() !== stand) {
     const letzte = await prisma.fassungVersion.findFirst({ where: { fassungId }, orderBy: { erstelltAm: 'desc' }, include: { autor: true } })
     return { ok: false, fehler: `Inzwischen hat ${letzte?.autor?.name ?? 'jemand'} diese Fassung geändert. Bitte die Seite neu laden; deine Änderungen vorher kopieren.` }
@@ -72,9 +76,35 @@ export async function freigeben(fassungId: string, stand: string): Promise<Ergeb
     where: { id: fassungId },
     data: { status: 'FREIGEGEBEN', freigegebenAm: new Date(), freigegebenVonId: b.id },
   })
+  const pdf = await pdfVersuchen(fassungId)
   neuLaden(f.sohbatNummer, f.sprache)
   await mailFreigegeben(fassungId, b.id).catch((e) => console.error(e))
-  return { ok: true, stand: neu.aktualisiertAm.toISOString() }
+  return { ok: true, stand: neu.aktualisiertAm.toISOString(), hinweis: pdf }
+}
+
+async function pdfVersuchen(fassungId: string) {
+  try {
+    const r = await pdfErzeugen(fassungId)
+    return `PDF erzeugt (${Math.round(r.groesse / 1024)} KB).`
+  } catch (e) {
+    console.error('PDF', e)
+    return 'Das PDF konnte nicht erzeugt werden. Bitte später mit „PDF neu erzeugen“ erneut versuchen.'
+  }
+}
+
+/** Erzeugt das PDF einer freigegebenen Fassung neu, z. B. nach einer Korrektur. */
+export async function pdfNeu(fassungId: string, stand: string): Promise<Ergebnis> {
+  const { f } = await fassungMitRecht(fassungId, 'freigeben')
+  if (f.status !== 'FREIGEGEBEN') return { ok: false, fehler: 'PDFs gibt es nur für freigegebene Fassungen.' }
+  if (f.aktualisiertAm.toISOString() !== stand) return { ok: false, fehler: 'Die Fassung wurde inzwischen geändert. Bitte neu laden.' }
+  try {
+    const r = await pdfErzeugen(fassungId)
+    neuLaden(f.sohbatNummer, f.sprache)
+    return { ok: true, stand, hinweis: `PDF neu erzeugt (${Math.round(r.groesse / 1024)} KB).` }
+  } catch (e) {
+    console.error('PDF', e)
+    return { ok: false, fehler: 'Das PDF konnte nicht erzeugt werden. Bitte später erneut versuchen.' }
+  }
 }
 
 /** Nimmt eine freigegebene Fassung von der Website, sie bleibt in Prüfung. */

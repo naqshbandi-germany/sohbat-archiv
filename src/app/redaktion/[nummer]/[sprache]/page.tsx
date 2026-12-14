@@ -6,7 +6,11 @@ import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { TEXTE, datumLang, istSprache } from '@/lib/i18n'
 import { bewerten, teamLaden } from '@/lib/zuteilung'
 import { Zuteilung } from '../../uebersicht-teile'
-import { Editor } from './editor'
+import { Editor, type PdfZustand } from './editor'
+import { pdfMerkmal } from '@/lib/pdf'
+
+// Freigeben und „PDF neu erzeugen“ setzen ein PDF mit Chromium (einige Sekunden)
+export const maxDuration = 60
 
 const absaetze = (text: string) => text.split(/\n+/).map((z) => z.trim()).filter(Boolean)
 
@@ -40,6 +44,12 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
     s.originalsprachen.map((o) => s.fassungen.find((x) => x.sprache === o && x.sprache !== sprache)).find(Boolean) ??
     s.fassungen.find((x) => x.sprache !== sprache && x.status === 'FREIGEGEBEN') ?? null
   const t = TEXTE.de
+  const chef = darfFreigeben(b, sprache)
+  const neuestesPdf = await prisma.datei.findFirst({ where: { sohbatNummer: nummer, sprache, art: 'PDF' }, orderBy: { erstelltAm: 'desc' }, select: { id: true } })
+  const pdfZustand: PdfZustand = f.pdfDateiId && neuestesPdf?.id === f.pdfDateiId
+    ? (f.pdfMerkmal === pdfMerkmal(f.titel, f.text) ? 'aktuell' : 'veraltet')
+    : neuestesPdf ? 'hochgeladen' : 'keins'
+  const gesperrt = f.status === 'FREIGEGEBEN' && !chef && darfBearbeiten(b, sprache)
 
   return (
     <main className="breit">
@@ -61,8 +71,10 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
         fassungId={f.id}
         sprache={sprache}
         sprachname={t.sprachname[sprache]}
-        darf={darfBearbeiten(b, sprache)}
-        chef={darfFreigeben(b, sprache)}
+        darf={darfBearbeiten(b, sprache) && !gesperrt}
+        chef={chef}
+        pdf={{ zustand: pdfZustand, id: neuestesPdf?.id ?? null }}
+        nurLesen={gesperrt ? 'Diese Fassung ist freigegeben. Korrekturen macht jetzt die Chefredaktion.' : null}
         status={f.status}
         maschinell={f.maschinell}
         stand={f.aktualisiertAm.toISOString()}

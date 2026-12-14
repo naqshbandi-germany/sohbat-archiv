@@ -16,7 +16,7 @@ const laden = cache((nummer: string) =>
     include: {
       sprecher: true, ort: true,
       fassungen: { where: { status: 'FREIGEGEBEN' } },
-      dateien: { where: { art: 'PDF' }, select: { id: true, sprache: true, groesse: true, dateiname: true } },
+      dateien: { where: { art: 'PDF' }, orderBy: { erstelltAm: 'desc' }, select: { id: true, sprache: true, groesse: true, dateiname: true } },
       schlagworte: { where: { bestaetigt: true }, include: { schlagwort: true } },
     },
   }),
@@ -45,7 +45,7 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
   const f = s.fassungen.find((x) => x.sprache === l)!
   const pdf = s.dateien.find((d) => d.sprache === l)
   // nur PDFs freigegebener Fassungen anbieten (der Download prüft das ebenfalls)
-  const andere = s.dateien.filter((d) => d !== pdf && d.sprache && titel[d.sprache])
+  const andere = s.dateien.filter((d, i) => d !== pdf && d.sprache && d.sprache !== l && titel[d.sprache] && s.dateien.findIndex((x) => x.sprache === d.sprache) === i)
 
   const meineTags = s.schlagworte.map((x) => x.schlagwort.slug)
   const alle = await alleEintraege()

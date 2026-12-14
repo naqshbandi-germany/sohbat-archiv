@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { aktuellerBenutzer } from '@/lib/auth'
-import { darfBearbeiten } from '@/lib/rollen'
+import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { EIGENNAME, TEXTE, datumLang, istSprache } from '@/lib/i18n'
 import { PROP_FASSUNG, PROP_STAND, absaetzeZusammenfuehren, wordErzeugen, wordLesen } from '@/lib/word'
 
@@ -55,6 +55,9 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   if (!istSprache(sprache) || !darfBearbeiten(b, sprache)) return Response.json({ fehler: 'Keine Berechtigung für diese Sprache.' }, { status: 403 })
   const f = await laden(nummer, sprache)
   if (!f) return Response.json({ fehler: 'Fassung nicht gefunden.' }, { status: 404 })
+  if (f.status === 'FREIGEGEBEN' && !darfFreigeben(b, sprache)) {
+    return Response.json({ fehler: 'Diese Fassung ist freigegeben. Korrekturen macht jetzt die Chefredaktion.' }, { status: 403 })
+  }
 
   const form = await req.formData()
   const datei = form.get('datei')

@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { richtung } from '@/lib/i18n'
-import { freigeben, kommentarErledigt, kommentarNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
+import { freigeben, kommentarErledigt, kommentarNeu, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
 type Props = {
@@ -14,6 +15,11 @@ type Props = {
   quelle: { sprache: string; sprachname: string; titel: string; absaetze: string[] } | null
   kommentare: Kommentar[]; versionen: { id: string; wer: string; wann: string }[]
   freigabe: string | null; andere: { sprache: string; status: FassungStatus }[]
+  pdf: { zustand: PdfZustand; id: string | null }; nurLesen: string | null
+}
+export type PdfZustand = 'aktuell' | 'veraltet' | 'hochgeladen' | 'keins'
+const PDF_TEXT: Record<PdfZustand, string> = {
+  aktuell: 'PDF aktuell', veraltet: 'PDF veraltet: Text nach dem PDF geändert', hochgeladen: 'PDF vom Hochladen', keins: 'Noch kein PDF',
 }
 
 const glatt = (s: string) => s.replace(/[*_#>]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -97,6 +103,8 @@ export function Editor(p: Props) {
     }
     return m
   }, [p.kommentare, absaetze, erledigteZeigen])
+  const [pdf, setPdf] = useState<PdfZustand>(p.pdf.zustand)
+  const router = useRouter()
   const offen = p.kommentare.filter((k) => !k.erledigt).length
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen
@@ -107,7 +115,7 @@ export function Editor(p: Props) {
   }, [ungespeichert])
 
   function auswerten(r: Ergebnis, ok: string) {
-    if (r.ok) { setStand(r.stand); setMeldung({ art: 'ok', text: ok }) } else setMeldung({ art: 'fehler', text: r.fehler })
+    if (r.ok) { setStand(r.stand); setMeldung({ art: 'ok', text: r.hinweis ? `${ok} ${r.hinweis}` : ok }) } else setMeldung({ art: 'fehler', text: r.fehler })
     return r.ok
   }
 
@@ -117,6 +125,7 @@ export function Editor(p: Props) {
       if (!auswerten(r, 'Gespeichert.') || !r.ok) return
       setGespeichert({ titel, text })
       if (status === 'ENTWURF') setStatus('IN_PRUEFUNG')
+      if (status === 'FREIGEGEBEN' && r.stand !== stand) setPdf((x) => (x === 'aktuell' ? 'veraltet' : x))
       if (danach) await danach(r.stand)
     })
   }
@@ -142,7 +151,7 @@ export function Editor(p: Props) {
     if (offen > 0 && !confirm(`Es gibt noch ${offen} offene Kommentare. Trotzdem freigeben?`)) return
     sichern(async (neuerStand) => {
       const r = await freigeben(p.fassungId, neuerStand)
-      if (auswerten(r, 'Freigegeben. Die Fassung ist jetzt auf der Website.')) setStatus('FREIGEGEBEN')
+      if (auswerten(r, 'Freigegeben. Die Fassung ist jetzt auf der Website.')) { setStatus('FREIGEGEBEN'); if (r.ok && r.hinweis?.startsWith('PDF erzeugt')) setPdf('aktuell') }
     })
   }
 
@@ -184,6 +193,20 @@ export function Editor(p: Props) {
         )}
         {status === 'FREIGEGEBEN' && <Link className="link" href={`/${p.sprache}/${p.nummer}`}>Auf der Website ansehen</Link>}
       </div>
+      {status === 'FREIGEGEBEN' && (
+        <div className="word-leiste pdf-leiste">
+          <b>PDF</b>
+          <span className={`pdf-st pdf-${pdf}`}>{PDF_TEXT[pdf]}</span>
+          {p.pdf.id && <a className="link" href={`/datei/${p.pdf.id}`} target="_blank" rel="noreferrer">Ansehen</a>}
+          {p.chef && (
+            <button className={`btn${pdf === 'veraltet' || pdf === 'keins' ? '' : ' g'} klein`} disabled={laeuft || ungespeichert} title={ungespeichert ? 'Erst speichern' : undefined}
+              onClick={() => starte(async () => { if (auswerten(await pdfNeu(p.fassungId, stand), '')) { setPdf('aktuell'); router.refresh() } })}>
+              {laeuft ? 'Wird erzeugt …' : 'PDF neu erzeugen'}
+            </button>
+          )}
+          {p.chef && <span className="mut">Korrekturen an der freigegebenen Fassung sind sofort auf der Website; das PDF danach neu erzeugen.</span>}
+        </div>
+      )}
       <div className="word-leiste">
         <b>Lieber in Word?</b>
         <a className="btn g klein" href={`/redaktion/${p.nummer}/${p.sprache}/word`} download>Als Word herunterladen</a>
@@ -206,7 +229,7 @@ export function Editor(p: Props) {
         </details>
       </div>
       {meldung && <p className={meldung.art === 'ok' ? 'okm' : 'fehler'} role="status">{meldung.text}</p>}
-      {!p.darf && <p className="hinweis-box">Nur lesen: Diese Sprache ist dir nicht zugeordnet.</p>}
+      {!p.darf && <p className="hinweis-box">Nur lesen: {p.nurLesen ?? 'Diese Sprache ist dir nicht zugeordnet.'}</p>}
       {p.absaetze.length && p.quelle && Math.abs(p.quelle.absaetze.length - p.absaetze.length) > 2 && (
         <p className="hinweis-box">Original und Übersetzung haben unterschiedlich viele Absätze ({p.quelle.absaetze.length} / {p.absaetze.length}); die Gegenüberstellung ist dann nur ungefähr.</p>
       )}
