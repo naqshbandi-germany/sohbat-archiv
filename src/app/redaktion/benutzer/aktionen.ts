@@ -5,10 +5,11 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { adminNoetig, anmeldungNoetig, einladungErstellen } from '@/lib/auth'
 import { SPRACHEN } from '@/lib/i18n'
+import { mailAktiv, mailEinladung } from '@/lib/mail'
 import { OHNE_ORIGINAL, STUFEN, darfVerwalten, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
 
 export type Werte = { name: string; email: string; rolle: string; kenntnisse: Kenntnisse; team: Record<string, string> }
-export type BenutzerMeldung = { fehler?: string; ok?: string; link?: string; fuer?: string; werte?: Werte; nr?: number } | undefined
+export type BenutzerMeldung = { fehler?: string; ok?: string; link?: string; fuer?: string; gemailt?: boolean; werte?: Werte; nr?: number } | undefined
 
 const Rolle = z.enum(['SUPERADMIN', 'ADMIN', 'REDAKTEUR'])
 const Basis = z.object({
@@ -53,7 +54,8 @@ export async function benutzerAnlegen(_: BenutzerMeldung, form: FormData): Promi
   const b = await prisma.benutzer.create({ data: { ...d.data, rolle: r.data, kenntnisse: werte.kenntnisse, ...t } })
   const link = await einladungErstellen(b.id)
   revalidatePath('/redaktion/benutzer')
-  return { link, fuer: b.name, nr: Date.now() }
+  const gemailt = mailAktiv() && (await mailEinladung(b, link, ich.name))
+  return { link, fuer: b.name, gemailt, nr: Date.now() }
 }
 
 export async function benutzerAendern(_: BenutzerMeldung, form: FormData): Promise<BenutzerMeldung> {
@@ -82,7 +84,9 @@ export async function einladungErneuern(_: BenutzerMeldung, form: FormData): Pro
   const ich = await adminNoetig()
   const b = await prisma.benutzer.findUnique({ where: { id: String(form.get('id')) } })
   if (!b || b.geloescht || !darfVerwalten(ich, b)) return { fehler: 'Nicht erlaubt.' }
-  return { link: await einladungErstellen(b.id), fuer: b.name }
+  const link = await einladungErstellen(b.id)
+  const gemailt = mailAktiv() && (await mailEinladung(b, link, ich.name))
+  return { link, fuer: b.name, gemailt }
 }
 
 /**
@@ -116,4 +120,10 @@ export async function kenntnisseSpeichern(_: BenutzerMeldung, form: FormData): P
   await prisma.benutzer.update({ where: { id: ich.id }, data: { kenntnisse: w.kenntnisse } })
   revalidatePath('/redaktion', 'layout')
   return { ok: 'Gespeichert.', nr: Date.now() }
+}
+
+export async function benachrichtigungenSetzen(an: boolean) {
+  const ich = await anmeldungNoetig()
+  await prisma.benutzer.update({ where: { id: ich.id }, data: { benachrichtigungen: an } })
+  revalidatePath('/redaktion/profil')
 }

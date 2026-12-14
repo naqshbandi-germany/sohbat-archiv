@@ -31,7 +31,7 @@ export async function teamFuer(sprache: string, originalsprachen: string[] = [])
 
 /**
  * Teilt offene, noch niemandem zugeteilte Fassungen automatisch zu: an geeignete Teammitglieder mit den
- * wenigsten offenen Aufgaben; die Chefredaktion nur, wenn sonst niemand passt. Gibt die Zahl der Zuteilungen zurück.
+ * wenigsten offenen Aufgaben; die Chefredaktion nur, wenn sonst niemand passt. Gibt die neuen Zuteilungen zurück.
  */
 export async function automatischZuteilen(sprachen: string[]) {
   const offen = await prisma.fassung.findMany({
@@ -40,7 +40,7 @@ export async function automatischZuteilen(sprachen: string[]) {
     orderBy: { sohbat: { datum: 'asc' } },
   })
   const teams = new Map<string, Mitglied[]>()
-  let n = 0
+  const neu: { fassungId: string; anId: string }[] = []
   for (const f of offen) {
     if (f.sohbat.originalsprachen.includes(f.sprache)) continue // Abschrift im Original: keine Übersetzung
     if (!teams.has(f.sprache)) teams.set(f.sprache, await teamLaden(f.sprache))
@@ -51,7 +51,7 @@ export async function automatischZuteilen(sprachen: string[]) {
     if (!wahl) continue
     await prisma.fassung.update({ where: { id: f.id }, data: { zugeteiltAnId: wahl.id } })
     team.find((x) => x.id === wahl.id)!.offen++ // Last aus diesem Lauf mitzählen
-    n++
+    neu.push({ fassungId: f.id, anId: wahl.id })
   }
-  return n
+  return neu
 }

@@ -75,3 +75,19 @@ und den angezeigten DNS-Eintrag (CNAME) beim Anbieter der Domain anlegen.
   müssten vor dem Hochladen verkleinert werden, oder die Dateien kommen später in Vercel Blob.
 - **Sicherung:** Prisma Postgres sichert die Datenbank selbst. Zusätzlich kann man mit `pg_dump` jederzeit
   eine lokale Kopie ziehen.
+
+## E-Mail-Benachrichtigungen (Resend)
+
+Die Redaktion verschickt Mails bei Zuteilung, Vorlage zur Freigabe, Rückgabe, Freigabe und bei Einladungen.
+Ohne die beiden Variablen unten wird nichts verschickt; Einladungslinks werden dann wie bisher zum Kopieren angezeigt.
+
+1. Bei [Resend](https://resend.com) die Absender-Domain bestätigen (DNS-Einträge beim Domain-Anbieter), falls noch nicht geschehen.
+2. In Resend unter **API Keys** einen Schlüssel mit „Sending access“ anlegen.
+3. In Vercel → **Settings → Environment Variables**, für **Production**:
+   - `RESEND_API_KEY` = der Schlüssel (**geheim**, „Sensitive“ anhaken)
+   - `EMAIL_FROM` = z. B. `Sohbat-Archiv <redaktion@deine-domain.de>` (**öffentlich**, ohne Anführungszeichen)
+   - optional `APP_URL` = Adresse für Links in den Mails, z. B. eine eigene Domain (**öffentlich**). Ohne sie gilt die Produktionsadresse von Vercel.
+4. **Redeploy**.
+
+Jede Person kann Benachrichtigungen unter „Mein Profil“ abschalten. Einladungen kommen immer.
+Ausprobieren ohne Versand: `npx tsx --conditions=react-server skripte/mail-test.ts`

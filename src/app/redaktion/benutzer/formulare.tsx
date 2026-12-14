@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from 'react'
 import { OHNE_ORIGINAL, ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
-import { benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
+import { benachrichtigungenSetzen, benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
 
 const SPR = [['de', 'Deutsch'], ['en', 'Englisch'], ['tr', 'Türkisch'], ['fr', 'Französisch'], ['it', 'Italienisch']] as const
 type Rolle = keyof typeof ROLLE_NAME
@@ -15,7 +15,9 @@ function Meldung({ m }: { m: BenutzerMeldung }) {
   const voll = typeof window === 'undefined' ? m.link : window.location.origin + m.link
   return (
     <div className="okm">
-      Einladungslink für {m.fuer} (7 Tage gültig). Bitte selbst per Messenger oder Mail schicken:
+      {m.gemailt
+        ? <>Einladung an {m.fuer} per E-Mail verschickt (7 Tage gültig). Falls sie nicht ankommt, diesen Link selbst schicken:</>
+        : <>Einladungslink für {m.fuer} (7 Tage gültig). Bitte selbst per Messenger oder Mail schicken:</>}
       <code className="einl">{voll}</code>
       <button type="button" className="link" onClick={() => navigator.clipboard.writeText(voll).then(() => setKopiert(true))}>{kopiert ? 'Kopiert' : 'Kopieren'}</button>
     </div>
@@ -147,5 +149,18 @@ export function MeineKenntnisse({ kenntnisse }: { kenntnisse: Kenntnisse }) {
       <Meldung m={m} />
       <button className="btn" disabled={laeuft}>Speichern</button>
     </form>
+  )
+}
+
+export function Benachrichtigungen({ an }: { an: boolean }) {
+  const [wert, setWert] = useState(an)
+  return (
+    <div className="karte formular">
+      <h2>E-Mail-Benachrichtigungen</h2>
+      <label className="opt-r">
+        <input type="checkbox" checked={wert} onChange={(e) => { setWert(e.target.checked); startTransition(() => benachrichtigungenSetzen(e.target.checked)) }} />
+        Mails bekommen, wenn mir etwas zugeteilt, zurückgegeben oder freigegeben wird und, als Chefredaktion, wenn etwas zur Freigabe vorliegt
+      </label>
+    </div>
   )
 }

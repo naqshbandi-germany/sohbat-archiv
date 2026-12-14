@@ -13,6 +13,7 @@ import { basename } from 'node:path'
 import { Anlass, DateiArt, PrismaClient } from '@prisma/client'
 import { alleVorschlaegeBerechnen } from '../src/lib/schlagwort-vorschlag'
 import { automatischZuteilen } from '../src/lib/zuteilung'
+import { mailZugeteilt } from '../src/lib/mail'
 import { SPRACHEN } from '../src/lib/i18n'
 
 type Fassung = {
@@ -198,7 +199,9 @@ async function korrekturenAnwenden(nummern: string[]) {
     console.log(`${r.vorschlaege} Schlagwort-Vorschläge berechnet`)
   }
   // neue Entwürfe dem passenden Teammitglied zuteilen
-  console.log(`${await automatischZuteilen([...SPRACHEN])} Fassungen zugeteilt`)
+  const neu = await automatischZuteilen([...SPRACHEN])
+  await mailZugeteilt(neu)
+  console.log(`${neu.length} Fassungen zugeteilt`)
 }
 
 main().finally(() => prisma.$disconnect())

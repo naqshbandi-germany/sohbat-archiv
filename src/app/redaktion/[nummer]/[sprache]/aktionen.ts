@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { anmeldungNoetig } from '@/lib/auth'
 import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
+import { mailFreigegeben, mailVorgelegt, mailZurueckgegeben } from '@/lib/mail'
 
 export type Ergebnis = { ok: true; stand: string } | { ok: false; fehler: string }
 
@@ -46,19 +47,21 @@ export async function speichern(fassungId: string, stand: string, titel: string,
 
 /** Übersetzer meldet die Fassung fertig; die Chefredaktion sieht sie dann unter „Wartet auf deine Freigabe“. */
 export async function vorlegen(fassungId: string, stand: string): Promise<Ergebnis> {
-  const { f } = await fassungMitRecht(fassungId)
+  const { b, f } = await fassungMitRecht(fassungId)
   if (f.aktualisiertAm.toISOString() !== stand) return { ok: false, fehler: 'Die Fassung wurde inzwischen geändert. Bitte neu laden.' }
   if (f.status === 'FREIGEGEBEN') return { ok: false, fehler: 'Die Fassung ist schon freigegeben.' }
   const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'ZUR_FREIGABE', vorgelegtAm: new Date() } })
   neuLaden(f.sohbatNummer, f.sprache)
+  await mailVorgelegt(fassungId, b.id).catch((e) => console.error(e))
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
 }
 
 /** Chefredaktion gibt eine vorgelegte Fassung zur weiteren Bearbeitung zurück. */
 export async function zurueckgeben(fassungId: string): Promise<Ergebnis> {
-  const { f } = await fassungMitRecht(fassungId, 'freigeben')
+  const { b, f } = await fassungMitRecht(fassungId, 'freigeben')
   const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'IN_PRUEFUNG', vorgelegtAm: null } })
   neuLaden(f.sohbatNummer, f.sprache)
+  await mailZurueckgegeben(fassungId, b.id).catch((e) => console.error(e))
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
 }
 
@@ -70,6 +73,7 @@ export async function freigeben(fassungId: string, stand: string): Promise<Ergeb
     data: { status: 'FREIGEGEBEN', freigegebenAm: new Date(), freigegebenVonId: b.id },
   })
   neuLaden(f.sohbatNummer, f.sprache)
+  await mailFreigegeben(fassungId, b.id).catch((e) => console.error(e))
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
 }
 

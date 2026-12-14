@@ -52,6 +52,8 @@ model Benutzer {
   // Sprachkenntnisse, z. B. {"de":"MUTTERSPRACHE","en":"GUT"}; Stufen in src/lib/rollen.ts
   kenntnisse    Json           @default("{}")
   geloescht     Boolean        @default(false)
+  // Mails bei Zuteilung, Vorlage, Rückgabe, Freigabe (Einladungen kommen immer)
+  benachrichtigungen Boolean   @default(true)
   passwortHash  String?
   aktiv         Boolean          @default(true)
   // Einladungslink zum Setzen des Passworts (gespeichert als SHA-256 des Tokens)
