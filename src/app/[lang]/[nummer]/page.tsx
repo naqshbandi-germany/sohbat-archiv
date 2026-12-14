@@ -74,11 +74,14 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
           <h1 lang={l} dir={richtung(l)}>{segen(f.titel)}</h1>
           {l !== lang && <p className="fb">{t.nochNicht(t.sprachname[lang])} · {t.angezeigt(t.sprachname[l as Sprache])}</p>}
           {f.hinweis && <p className="hinweis" lang={l}>{f.hinweis}</p>}
-          <div className="tabs" role="group" aria-label={t.lesesprache}>
-            {SPRACHEN.map((x) => titel[x]
-              ? <Link key={x} href={`/${x}/${s.nummer}`} aria-current={x === l ? 'true' : undefined} hrefLang={x}>{t.sprachname[x]}</Link>
-              : <span key={x} className="aus" title={t.inArbeit}>{t.sprachname[x]} · {t.inArbeit}</span>)}
-          </div>
+          {/* nur vorhandene Sprachen; fehlende Übersetzungen werden nicht erwähnt */}
+          {SPRACHEN.filter((x) => titel[x]).length > 1 && (
+            <div className="tabs" role="group" aria-label={t.lesesprache}>
+              {SPRACHEN.filter((x) => titel[x]).map((x) => (
+                <Link key={x} href={`/${x}/${s.nummer}`} aria-current={x === l ? 'true' : undefined} hrefLang={x}>{t.sprachname[x]}</Link>
+              ))}
+            </div>
+          )}
           <div className="acts">
             {pdf && <a className="btn" href={`/datei/${pdf.id}`} data-pdf={l}>{t.pdf} ({l.toUpperCase()}, {Math.round(pdf.groesse / 1024)} KB)</a>}
             {andere.map((d) => <a key={d.id} className="btn g" href={`/datei/${d.id}`} data-pdf={d.sprache!}>PDF {d.sprache!.toUpperCase()}</a>)}

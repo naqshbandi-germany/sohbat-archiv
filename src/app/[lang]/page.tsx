@@ -147,8 +147,8 @@ export default async function Archiv({ params, searchParams }: PageProps<'/[lang
                       {hit?.ausschnitt && <p className="snip" lang={hit.sprache} dir={richtung(hit.sprache)}><Ausschnitt text={hit.ausschnitt} /></p>}
                       <div className="row2">
                         <span className="langs">
-                          {SPRACHEN.map((x) => (
-                            <span key={x} className={`lp${e.titel[x] ? ' ok' : ''}${x === lang ? ' cur' : ''}`} title={`${t.sprachname[x]}${e.titel[x] ? '' : ': ' + t.inArbeit}`}>{x.toUpperCase()}</span>
+                          {SPRACHEN.filter((x) => e.titel[x]).map((x) => (
+                            <span key={x} className={`lp ok${x === lang ? ' cur' : ''}`} title={t.sprachname[x]}>{x.toUpperCase()}</span>
                           ))}
                         </span>
                         {e.schlagworte.length > 0 && (

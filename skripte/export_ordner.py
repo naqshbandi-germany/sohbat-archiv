@@ -116,6 +116,25 @@ def ordner_lesen(haupt, nummer, pdf_ordner):
         inhalt.update(sprache=sp, datei=n)
         fassungen[sp] = inhalt
         dateien.append({'pfad': os.path.join(pfad, n), 'art': 'DOCX', 'sprache': sp})
+    # Freigegebener Text aus _arbeit (…_de_freigabe.txt, vom Sohbat-Skill vor dem Veröffentlichen geschrieben) hat
+    # Vorrang: Daraus entstehen PDF, WordPress-Beitrag und Untertitel. Die Word-Datei im Ordner kann veraltet
+    # sein (bei 261203 lag dort noch die Rohabschrift).
+    arbeit = os.path.join(pfad, '_arbeit')
+    if os.path.isdir(arbeit):
+        for n in sorted(os.listdir(arbeit)):
+            m = re.search(r'_(de|en)_freigabe\.txt$', n, re.I)
+            if not m:
+                continue
+            sp = m.group(1).lower()
+            with open(os.path.join(arbeit, n), encoding='utf-8-sig') as f:
+                inhalt = kopf_lesen(f.read())
+            inhalt.update(sprache=sp, datei=n)
+            alt = fassungen.get(sp)
+            if alt and alt['text'].strip() == inhalt['text'].strip():
+                continue
+            if alt:
+                print(f'{nummer} {sp}: freigegebener Text aus _arbeit\\{n} statt {alt["datei"]}')
+            fassungen[sp] = inhalt
     # Entwürfe von Claude (z. B. sohbat-261203_en_entwurf.docx) mit ihren Word-Kommentaren, für die Redaktion
     # Orte: Hauptordner, „bearbeitung“ (…_en_entwurf.docx) und „uebersetzungen“ (…_tr.docx usw. samt PDF)
     entwuerfe = []
