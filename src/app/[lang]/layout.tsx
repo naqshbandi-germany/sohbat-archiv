@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { SCHRIFTEN } from '@/lib/schriften'
 import { SPRACHEN, TEXTE, istSprache, richtung } from '@/lib/i18n'
 import { SprachWahl } from '@/components/sprach-wahl'
+import { Zaehler } from '@/components/zaehler'
 import '../globals.css'
 
 
@@ -34,6 +35,7 @@ export default async function Layout({ children, params }: LayoutProps<'/[lang]'
           </div>
         </header>
         {children}
+        <Zaehler lang={lang} />
       </body>
     </html>
   )

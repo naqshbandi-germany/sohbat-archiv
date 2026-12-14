@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { alleEintraege, anzeigeSprache } from '@/lib/archiv'
+import { Zaehler } from '@/components/zaehler'
 import { SPRACHEN, TEXTE, datumLang, istSprache, richtung, type Sprache } from '@/lib/i18n'
 import { SohbatText } from '@/components/sohbat-text'
 import { segen } from '@/components/segen'
@@ -59,6 +60,7 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
 
   return (
     <main>
+      <Zaehler nummer={s.nummer} lang={lang} gezeigt={l} />
       <p className="back"><Link href={`/${lang}`}>{richtung(lang) === 'rtl' ? '→' : '←'} {t.zurueck}</Link></p>
       <div className="rd">
         <article>
@@ -78,8 +80,8 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
               : <span key={x} className="aus" title={t.inArbeit}>{t.sprachname[x]} · {t.inArbeit}</span>)}
           </div>
           <div className="acts">
-            {pdf && <a className="btn" href={`/datei/${pdf.id}`}>{t.pdf} ({l.toUpperCase()}, {Math.round(pdf.groesse / 1024)} KB)</a>}
-            {andere.map((d) => <a key={d.id} className="btn g" href={`/datei/${d.id}`}>PDF {d.sprache!.toUpperCase()}</a>)}
+            {pdf && <a className="btn" href={`/datei/${pdf.id}`} data-pdf={l}>{t.pdf} ({l.toUpperCase()}, {Math.round(pdf.groesse / 1024)} KB)</a>}
+            {andere.map((d) => <a key={d.id} className="btn g" href={`/datei/${d.id}`} data-pdf={d.sprache!}>PDF {d.sprache!.toUpperCase()}</a>)}
           </div>
           {s.youtubeUrl && (
             <a className="vid" href={s.youtubeUrl} target="_blank" rel="noopener">

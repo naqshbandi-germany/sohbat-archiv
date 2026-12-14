@@ -238,3 +238,16 @@ model SohbatSchlagwort {
 
   @@id([sohbatNummer, schlagwortId])
 }
+
+/// Anonyme Zählung pro Tag: Aufrufe (SEITE), Aufrufe ohne Übersetzung in der gewählten Sprache (FEHLT),
+/// PDF-Downloads (PDF) und Browsersprache der Leser (BROWSER, ohne Sohbat). Keine Cookies, keine IP-Adressen.
+model Zaehler {
+  tag     DateTime @db.Date
+  art     String
+  sohbat  String   @default("")
+  sprache String
+  anzahl  Int      @default(0)
+
+  @@id([tag, art, sohbat, sprache])
+  @@index([art, tag])
+}

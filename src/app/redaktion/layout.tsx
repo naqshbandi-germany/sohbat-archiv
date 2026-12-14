@@ -28,7 +28,7 @@ export default async function RedaktionLayout({ children }: LayoutProps<'/redakt
             {b && (
               <nav className="rnav" aria-label="Redaktion">
                 <Link href="/redaktion">Übersicht{wartet > 0 && <span className="nav-zahl" title="Wartet auf deine Freigabe">{wartet}</span>}</Link>
-                {istAdmin(b) && <><Link href="/redaktion/sohbats">Sohbats prüfen</Link><Link href="/redaktion/schlagworte">Schlagworte</Link><Link href="/redaktion/benutzer">Benutzer</Link></>}
+                {istAdmin(b) && <><Link href="/redaktion/sohbats">Sohbats prüfen</Link><Link href="/redaktion/schlagworte">Schlagworte</Link><Link href="/redaktion/benutzer">Benutzer</Link><Link href="/redaktion/statistik">Statistik</Link></>}
                 <Link href="/de">Website</Link>
                 <Link className="wer" href="/redaktion/profil" title="Mein Profil">{b.name} · {istAdmin(b) ? ROLLE_NAME[b.rolle] : b.sprachen.map((s) => s.toUpperCase() + (b.chefSprachen.includes(s) ? ' (Chef)' : '')).join(', ')}</Link>
                 <form action={abmeldenAktion}><button className="abm">Abmelden</button></form>

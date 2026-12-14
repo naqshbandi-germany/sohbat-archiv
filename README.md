@@ -99,3 +99,10 @@ Prüfen, dass alle Fassungen verlustfrei durch Word gehen: `npx tsx --conditions
   wenigsten offenen Aufgaben, die Chefredaktion nur, wenn sonst niemand passt. Von Hand über „Zugeteilt an“.
 - **Löschen:** Wer noch nichts bearbeitet hat, wird ganz gelöscht; sonst bleiben Name und Beiträge im Verlauf, Zugang,
   E-Mail-Adresse, Teams und Kenntnisse werden entfernt.
+
+## Statistik
+
+Unter „Statistik“ (nur Admins) stehen Aufrufe der Leseseiten und PDF-Downloads je Sprache, je Monat und je
+Sohbat, dazu die Browsersprache der Leser. Gezählt wird anonym in der Tabelle `Zaehler` (Summen pro Tag, keine
+Cookies, keine IP-Adressen) über `navigator.sendBeacon` an `/api/zaehlen`; Neuladen in derselben Sitzung zählt
+nicht doppelt (sessionStorage), bekannte Roboter werden ignoriert. Deshalb ist kein Cookie-Hinweis nötig.

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { adminNoetig } from '@/lib/auth'
+import { SPRACHEN, TEXTE } from '@/lib/i18n'
 import { NeuBerechnen, SchlagwortZeile } from './formulare'
 
 export const metadata = { title: 'Schlagworte' }
@@ -20,7 +21,7 @@ export default async function Schlagworte() {
       </p>
       <NeuBerechnen />
       <div className="sw-tabelle">
-        <div className="sw-th"><span>Deutsch</span><span>Englisch</span><span>Türkisch</span><span>Französisch</span><span>Italienisch</span><span>Suchbegriffe</span><span>Sohbats</span><span /></div>
+        <div className="sw-th">{SPRACHEN.map((l) => <span key={l}>{TEXTE.de.sprachname[l]}</span>)}<span>Suchbegriffe</span><span>Sohbats</span><span /></div>
         {liste.map((s) => (
           <SchlagwortZeile key={s.id} s={{ id: s.id, de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it, es: s.es, ar: s.ar, begriffe: s.synonyme.join(', ') }}
             anzahl={s._count.sohbats} offen={offen.find((o) => o.schlagwortId === s.id)?._count ?? 0} />

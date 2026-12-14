@@ -206,7 +206,7 @@ body.red h3{font:600 15px/1.3 var(--ui);color:var(--mut);margin:18px 0 8px}
 .sw-neu select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:36px}
 .sw-abgelehnt{margin-top:14px}
 .sw-tabelle{display:grid;gap:6px;margin-top:14px}
-.sw-th,.sw-zeile{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.6fr) 70px auto;gap:6px;align-items:center}
+.sw-th,.sw-zeile{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.6fr) 70px auto;gap:6px;align-items:center}
 .sw-th span{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .sw-zeile input{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .sw-zeile-neu{border-top:2px solid var(--line);padding-top:10px;margin-top:6px}
@@ -218,7 +218,7 @@ body.red h3{font:600 15px/1.3 var(--ui);color:var(--mut);margin:18px 0 8px}
   .sw-th{display:none}
   .sw-zeile{grid-template-columns:1fr 1fr;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
   .sw-l{position:static;width:auto;height:auto;clip:auto;font-size:12px;color:var(--mut);display:block}
-  .sw-zeile label:nth-of-type(6){grid-column:1/-1}
+  .sw-zeile label:nth-of-type(8){grid-column:1/-1}
   .sw-zahl{text-align:left}
 }
 .word-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 12px;font-size:14px}
@@ -268,3 +268,15 @@ table.sprachtab select{min-height:40px;padding:6px 10px;border:1px solid var(--l
 .txt:lang(ar){font-size:1.12em;line-height:1.9}
 .txt:lang(ar) blockquote{font-style:normal}
 textarea:lang(ar),input:lang(ar){font-family:var(--f-naskh),var(--ui),sans-serif;font-size:1.08em}
+
+/* Statistik */
+.zeitraum{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.zeitraum a{padding:6px 12px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink)}
+.zeitraum a.aktiv{background:var(--cob);border-color:var(--cob);color:#fff}
+.stat{border-collapse:collapse;width:100%;font-size:15px}
+.stat th,.stat td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+.stat th:first-child,.stat td:first-child{text-align:start;white-space:normal}
+.stat th{font-size:13px;color:var(--mut);font-weight:600}
+.stat tfoot td{font-weight:700;border-bottom:0}
+.stat-scroll{overflow-x:auto}
+.klein{font-size:13px}
