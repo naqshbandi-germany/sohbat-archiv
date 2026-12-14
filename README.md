@@ -59,7 +59,6 @@ Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hos
 
 ## Als Nächstes
 
-- PDFs der Übersetzungen nach der Freigabe in der Redaktion neu erzeugen (heute: PDF aus Claudes Entwurf).
 
 ## Hochladen ins Online-Archiv
 
@@ -114,5 +113,6 @@ Word-Vorlage (Bilder und Schriften in `vorlage/`). Korrekturen an einer freigege
 die Chefredaktion an: Freigegebene Fassungen sind gesperrt, „Korrektur beginnen“ öffnet eine
 Arbeitskopie (die Website zeigt weiter die freigegebene Fassung), „Korrektur freigeben“ übernimmt sie als
 neue Ausgabe und erzeugt das PDF neu. Die Ausgabe wird nur intern in der Redaktion angezeigt.
-Öffentlich angeboten wird je Sprache das neueste PDF. Lokal setzt Chrome oder Edge den Text
+Lädt der Sohbat-Skill eine freigegebene Fassung ohne PDF hoch (der Normalfall: der Skill baut keine PDFs
+mehr), erzeugt `skripte/hochladen.py` es danach über `/api/upload/pdf`. Öffentlich angeboten wird je Sprache das neueste PDF. Lokal setzt Chrome oder Edge den Text
 (`CHROMIUM_PFAD`, öffentlich, falls nicht gefunden), auf Vercel `@sparticuz/chromium`.

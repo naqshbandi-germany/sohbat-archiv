@@ -120,6 +120,14 @@ def main():
             neu += 1
         if o.get('youtube'):
             teile.append(f'Video {o["youtube"]}' + (f' ({o["dauerMinuten"]} Min.)' if o.get('dauerMinuten') else ''))
+        # PDFs für freigegebene Fassungen ohne mitgeschicktes PDF erzeugt das Archiv selbst (Vorlage der Herberge)
+        for sprache in anfrage('POST', f'{ziel}/api/upload/pdf', schluessel, json.dumps({'nummer': nummer}).encode(), 'application/json')['offen']:
+            try:
+                p = anfrage('POST', f'{ziel}/api/upload/pdf', schluessel, json.dumps({'nummer': nummer, 'sprache': sprache}).encode(), 'application/json')
+                if p.get('erzeugt'):
+                    teile.append(f'PDF {sprache} erzeugt ({p["kb"]} KB)')
+            except SystemExit as e:
+                teile.append(f'PDF {sprache} fehlt ({e})')
         print(f'{nummer}: {" · ".join(teile)} · {neu} neue Dateien · {r["zugeteilt"]} zugeteilt')
         print(f'  {ziel}/redaktion/sohbats/{nummer}')
 
