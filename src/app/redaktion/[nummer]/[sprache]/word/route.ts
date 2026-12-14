@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { aktuellerBenutzer } from '@/lib/auth'
-import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
+import { darfBearbeiten } from '@/lib/rollen'
 import { EIGENNAME, TEXTE, datumLang, istSprache } from '@/lib/i18n'
 import { PROP_FASSUNG, PROP_STAND, absaetzeZusammenfuehren, wordErzeugen, wordLesen } from '@/lib/word'
 
@@ -35,7 +35,8 @@ export async function GET(_: Request, ctx: RouteContext<'/redaktion/[nummer]/[sp
     EIGENNAME[sprache],
   ].join(' · ')
   const buf = await wordErzeugen({
-    titel: f.titel, angaben, text: f.text, sprache, fassungId: f.id, stand: f.aktualisiertAm.toISOString(),
+    // in der Korrektur die Arbeitskopie
+    titel: f.korrekturText != null ? f.korrekturTitel ?? f.titel : f.titel, angaben, text: f.korrekturText ?? f.text, sprache, fassungId: f.id, stand: f.aktualisiertAm.toISOString(),
     kommentare: f.kommentare.filter((k) => !k.erledigt).map((k) => ({ text: k.text, autor: k.autor?.name ?? 'Claude', zitat: k.zitat, absatz: k.absatz, datum: k.erstelltAm })),
   })
   return new Response(new Uint8Array(buf), {
@@ -55,9 +56,11 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   if (!istSprache(sprache) || !darfBearbeiten(b, sprache)) return Response.json({ fehler: 'Keine Berechtigung für diese Sprache.' }, { status: 403 })
   const f = await laden(nummer, sprache)
   if (!f) return Response.json({ fehler: 'Fassung nicht gefunden.' }, { status: 404 })
-  if (f.status === 'FREIGEGEBEN' && !darfFreigeben(b, sprache)) {
-    return Response.json({ fehler: 'Diese Fassung ist freigegeben. Korrekturen macht jetzt die Chefredaktion.' }, { status: 403 })
+  const korrektur = f.status === 'FREIGEGEBEN'
+  if (korrektur && f.korrekturText == null) {
+    return Response.json({ fehler: 'Diese Fassung ist freigegeben. Zum Ändern zuerst im Editor „Korrektur beginnen“.' }, { status: 403 })
   }
+  const arbeit = korrektur ? { titel: f.korrekturTitel ?? f.titel, text: f.korrekturText! } : { titel: f.titel, text: f.text }
 
   const form = await req.formData()
   const datei = form.get('datei')
@@ -81,11 +84,11 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   }
   if (!w.absaetze.length) return Response.json({ fehler: 'In der Datei steht kein Text.' }, { status: 400 })
 
-  const alt = absaetzeVon(f.text)
+  const alt = absaetzeVon(arbeit.text)
   const absaetze = absaetzeZusammenfuehren(alt, w.absaetze)
   const text = absaetze.join('\n\n')
-  const titel = w.titel?.trim() || f.titel
-  const textNeu = text !== alt.join('\n\n'), titelNeu = titel !== f.titel
+  const titel = w.titel?.trim() || arbeit.titel
+  const textNeu = text !== alt.join('\n\n'), titelNeu = titel !== arbeit.titel
   const geaendert = absaetze.filter((a) => !alt.includes(a)).length + Math.max(0, alt.length - absaetze.length)
 
   // Kommentare: gleiche Texte gehören zusammen; in Word erledigte oder gelöschte werden erledigt, neue kommen dazu
@@ -105,7 +108,7 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   const sha = createHash('sha256').update(bytes).digest('hex')
   await prisma.$transaction([
     ...(textNeu || titelNeu ? [
-      prisma.fassung.update({ where: { id: f.id }, data: { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' as const }) } }),
+      prisma.fassung.update({ where: { id: f.id }, data: korrektur ? { korrekturTitel: titel, korrekturText: text } : { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' as const }) } }),
       prisma.fassungVersion.create({ data: { fassungId: f.id, titel, text, autorId: b.id, notiz: `Word: ${datei.name}`.slice(0, 200) } }),
     ] : []),
     prisma.kommentar.updateMany({ where: { id: { in: erledigen } }, data: { erledigt: true } }),

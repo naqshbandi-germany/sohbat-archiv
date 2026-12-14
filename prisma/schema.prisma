@@ -145,6 +145,12 @@ model Fassung {
   zugeteiltAnId  String?
   zugeteiltAn    Benutzer?     @relation("Zuteilung", fields: [zugeteiltAnId], references: [id], onDelete: SetNull)
   vorgelegtAm    DateTime?
+  // interne Ausgabe: 0 = nie freigegeben, jede (erneute) Freigabe zählt eins hoch
+  ausgabe        Int           @default(0)
+  // Korrektur einer freigegebenen Fassung: Arbeitskopie, die Website zeigt bis zur Freigabe weiter titel/text
+  korrekturTitel  String?
+  korrekturText   String?
+  korrekturStatus FassungStatus?
   // zuletzt im Archiv erzeugtes PDF und der Textstand, aus dem es stammt (siehe lib/pdf.ts)
   pdfDateiId     String?
   pdfMerkmal     String?

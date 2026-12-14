@@ -133,8 +133,12 @@ export async function ordnerUebernehmen(o: UOrdner, notiz = 'Import aus dem Sohb
     if (alt && alt.text === f.text && alt.titel === titel && alt.status === 'FREIGEGEBEN') { erg.freigegeben.push(f.sprache); continue }
     const fassung = await prisma.fassung.upsert({
       where: { sohbatNummer_sprache: { sohbatNummer: n, sprache: f.sprache } },
-      create: { sohbatNummer: n, sprache: f.sprache, titel, hinweis: f.hinweis, text: f.text, status: 'FREIGEGEBEN', freigegebenAm: new Date() },
-      update: { titel, hinweis: f.hinweis, text: f.text, status: 'FREIGEGEBEN', maschinell: false, freigegebenAm: alt?.freigegebenAm ?? new Date() },
+      create: { sohbatNummer: n, sprache: f.sprache, titel, hinweis: f.hinweis, text: f.text, status: 'FREIGEGEBEN', freigegebenAm: new Date(), ausgabe: 1 },
+      update: {
+        titel, hinweis: f.hinweis, text: f.text, status: 'FREIGEGEBEN', maschinell: false, freigegebenAm: alt?.freigegebenAm ?? new Date(),
+        ausgabe: alt?.status === 'FREIGEGEBEN' ? alt.ausgabe + 1 : Math.max(1, (alt?.ausgabe ?? 0) + 1),
+        korrekturTitel: null, korrekturText: null, korrekturStatus: null,
+      },
     })
     await prisma.fassungVersion.deleteMany({ where: { fassungId: fassung.id } })
     await prisma.fassungVersion.create({ data: { fassungId: fassung.id, titel, text: f.text, notiz } })

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { richtung } from '@/lib/i18n'
-import { freigeben, kommentarErledigt, kommentarNeu, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
+import { freigeben, kommentarErledigt, kommentarNeu, korrekturBeginnen, korrekturVerwerfen, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
 type Props = {
@@ -15,7 +15,8 @@ type Props = {
   quelle: { sprache: string; sprachname: string; titel: string; absaetze: string[] } | null
   kommentare: Kommentar[]; versionen: { id: string; wer: string; wann: string }[]
   freigabe: string | null; andere: { sprache: string; status: FassungStatus }[]
-  pdf: { zustand: PdfZustand; id: string | null }; nurLesen: string | null
+  pdf: { zustand: PdfZustand; id: string | null }
+  korrektur: FassungStatus | null; ausgabe: number
 }
 export type PdfZustand = 'aktuell' | 'veraltet' | 'hochgeladen' | 'keins'
 const PDF_TEXT: Record<PdfZustand, string> = {
@@ -51,6 +52,11 @@ export function Editor(p: Props) {
   const [absaetze, setAbsaetze] = useState(p.absaetze)
   const [stand, setStand] = useState(p.stand)
   const [status, setStatus] = useState(p.status)
+  const [korr, setKorr] = useState(p.korrektur)
+  // freigegeben und keine Korrektur offen: Text gesperrt
+  const gesperrt = status === 'FREIGEGEBEN' && !korr
+  const bearbeitbar = p.darf && !gesperrt
+  const arb = korr ?? status
   const [meldung, setMeldung] = useState<{ art: 'ok' | 'fehler'; text: string } | null>(null)
   const [laeuft, starte] = useTransition()
   const [quelleZeigen, setQuelleZeigen] = useState(true)
@@ -133,7 +139,7 @@ export function Editor(p: Props) {
   // Strg+S speichert
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (p.darf) sichern() }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (bearbeitbar) sichern() }
     }
     window.addEventListener('keydown', taste)
     return () => window.removeEventListener('keydown', taste)
@@ -143,7 +149,7 @@ export function Editor(p: Props) {
     if (offen > 0 && !confirm(`Es gibt noch ${offen} offene Kommentare. Trotzdem zur Freigabe vorlegen?`)) return
     sichern(async (neuerStand) => {
       const r = await vorlegen(p.fassungId, neuerStand)
-      if (auswerten(r, 'Zur Freigabe vorgelegt. Die Chefredaktion sieht die Fassung jetzt in ihrer Übersicht.')) setStatus('ZUR_FREIGABE')
+      if (auswerten(r, 'Zur Freigabe vorgelegt. Die Chefredaktion sieht die Fassung jetzt in ihrer Übersicht.')) { if (korr) setKorr('ZUR_FREIGABE'); else setStatus('ZUR_FREIGABE') }
     })
   }
 
@@ -151,7 +157,31 @@ export function Editor(p: Props) {
     if (offen > 0 && !confirm(`Es gibt noch ${offen} offene Kommentare. Trotzdem freigeben?`)) return
     sichern(async (neuerStand) => {
       const r = await freigeben(p.fassungId, neuerStand)
+      if (korr) {
+        if (r.ok) { sessionStorage.setItem('word-meldung', `Korrektur freigegeben: Ausgabe ${p.ausgabe + 1} ist jetzt auf der Website. ${r.hinweis ?? ''}`); neuLadenOhneWarnung() } else auswerten(r, '')
+        return
+      }
       if (auswerten(r, 'Freigegeben. Die Fassung ist jetzt auf der Website.')) { setStatus('FREIGEGEBEN'); if (r.ok && r.hinweis?.startsWith('PDF erzeugt')) setPdf('aktuell') }
+    })
+  }
+
+  function neuLadenOhneWarnung() {
+    ohneWarnung.current = true
+    window.location.reload()
+  }
+
+  function korrekturStarten() {
+    starte(async () => {
+      const r = await korrekturBeginnen(p.fassungId)
+      if (r.ok) { sessionStorage.setItem('word-meldung', 'Korrektur begonnen. Die Website zeigt bis zur Freigabe weiter die bisherige Ausgabe.'); neuLadenOhneWarnung() } else auswerten(r, '')
+    })
+  }
+
+  function korrekturWeg() {
+    if (!confirm('Korrektur verwerfen? Es gilt dann wieder die freigegebene Fassung. Die Zwischenstände bleiben im Verlauf.')) return
+    starte(async () => {
+      const r = await korrekturVerwerfen(p.fassungId)
+      if (r.ok) { sessionStorage.setItem('word-meldung', 'Korrektur verworfen.'); neuLadenOhneWarnung() } else auswerten(r, '')
     })
   }
 
@@ -173,22 +203,27 @@ export function Editor(p: Props) {
   return (
     <div className="ed">
       <div className="ed-leiste">
-        <span className={`st st-${status}`}>{STATUS[status]}</span>
+        <span className={`st st-${arb}`}>{korr ? `Korrektur · ${STATUS[korr]}` : STATUS[status]}</span>
+        {p.ausgabe > 0 && <span className="pill" title="Interne Zählung: jede Freigabe ist eine Ausgabe">Ausgabe {p.ausgabe}{korr ? ` → ${p.ausgabe + 1}` : ''}</span>}
         {p.maschinell && <span className="pill">Übersetzung von Claude</span>}
         <span className="mut">{p.sprachname}</span>
         {ungespeichert && <span className="ungesp">Nicht gespeichert</span>}
         <span className="mut">Offene Kommentare: {offen}</span>
         <span className="platz" />
         {p.quelle && <button className="btn g" onClick={() => setQuelleZeigen(!quelleZeigen)}>{quelleZeigen ? 'Original ausblenden' : 'Original zeigen'}</button>}
-        <button className="btn g" onClick={() => setErledigteZeigen(!erledigteZeigen)}>{erledigteZeigen ? 'Erledigte ausblenden' : 'Erledigte zeigen'}</button>
-        {p.darf && <button className="btn g" disabled={laeuft || !ungespeichert} onClick={() => sichern()}>Speichern</button>}
-        {p.darf && !p.chef && status !== 'FREIGEGEBEN' && status !== 'ZUR_FREIGABE' && <button className="btn" disabled={laeuft} onClick={vorlage}>Fertig: zur Freigabe vorlegen</button>}
-        {p.darf && !p.chef && status === 'ZUR_FREIGABE' && <span className="mut">Liegt der Chefredaktion vor.</span>}
-        {p.chef && status === 'ZUR_FREIGABE' && (
-          <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckgeben(p.fassungId), 'Zur weiteren Bearbeitung zurückgegeben. Am besten einen Kommentar dazu schreiben.')) setStatus('IN_PRUEFUNG') })}>Zurückgeben</button>
+        {p.kommentare.some((k) => k.erledigt) && (
+          <button className="btn g" onClick={() => setErledigteZeigen(!erledigteZeigen)}>{erledigteZeigen ? 'Erledigte Kommentare ausblenden' : 'Erledigte Kommentare zeigen'}</button>
         )}
-        {p.chef && status !== 'FREIGEGEBEN' && <button className="btn" disabled={laeuft} onClick={freigabe}>Freigeben</button>}
-        {p.chef && status === 'FREIGEGEBEN' && (
+        {p.darf && <button className="btn g" disabled={laeuft || !ungespeichert || gesperrt} title={gesperrt ? 'Freigegeben: zum Ändern zuerst „Korrektur beginnen“' : undefined} onClick={() => sichern()}>Speichern</button>}
+        {bearbeitbar && !p.chef && arb !== 'ZUR_FREIGABE' && <button className="btn" disabled={laeuft} onClick={vorlage}>{korr ? 'Korrektur zur Freigabe vorlegen' : 'Fertig: zur Freigabe vorlegen'}</button>}
+        {p.darf && !p.chef && arb === 'ZUR_FREIGABE' && <span className="mut">Liegt der Chefredaktion vor.</span>}
+        {p.chef && arb === 'ZUR_FREIGABE' && (
+          <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckgeben(p.fassungId), 'Zur weiteren Bearbeitung zurückgegeben. Am besten einen Kommentar dazu schreiben.')) { if (korr) setKorr('IN_PRUEFUNG'); else setStatus('IN_PRUEFUNG') } })}>Zurückgeben</button>
+        )}
+        {p.chef && !gesperrt && <button className="btn" disabled={laeuft} onClick={freigabe}>{korr ? 'Korrektur freigeben' : 'Freigeben'}</button>}
+        {p.chef && korr && <button className="btn g" disabled={laeuft} onClick={korrekturWeg}>Korrektur verwerfen</button>}
+        {p.chef && gesperrt && <button className="btn" disabled={laeuft} onClick={korrekturStarten}>Korrektur beginnen</button>}
+        {p.chef && gesperrt && (
           <button className="btn g" disabled={laeuft} onClick={() => starte(async () => { if (auswerten(await zurueckziehen(p.fassungId), 'Von der Website genommen.')) setStatus('IN_PRUEFUNG') })}>Zurückziehen</button>
         )}
         {status === 'FREIGEGEBEN' && <Link className="link" href={`/${p.sprache}/${p.nummer}`}>Auf der Website ansehen</Link>}
@@ -204,13 +239,13 @@ export function Editor(p: Props) {
               {laeuft ? 'Wird erzeugt …' : 'PDF neu erzeugen'}
             </button>
           )}
-          {p.chef && <span className="mut">Korrekturen an der freigegebenen Fassung sind sofort auf der Website; das PDF danach neu erzeugen.</span>}
+          <span className="mut">Beim Freigeben, auch einer Korrektur, entsteht das PDF automatisch.</span>
         </div>
       )}
       <div className="word-leiste">
         <b>Lieber in Word?</b>
         <a className="btn g klein" href={`/redaktion/${p.nummer}/${p.sprache}/word`} download>Als Word herunterladen</a>
-        {p.darf && (
+        {bearbeitbar && (
           <>
             <button className="btn g klein" disabled={wordLaeuft} onClick={() => dateiFeld.current?.click()}>{wordLaeuft ? 'Wird übernommen …' : 'Word-Datei hochladen'}</button>
             <input ref={dateiFeld} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden
@@ -224,12 +259,20 @@ export function Editor(p: Props) {
             „Änderungen nachverfolgen“ (beim Hochladen gelten alle Änderungen als angenommen). Kommentare kannst du
             beantworten, neu setzen, als erledigt markieren oder löschen. Erledigte und gelöschte Kommentare werden hier
             ebenfalls erledigt, neue erscheinen hier am selben Absatz. Format und Dateiname bitte als .docx lassen.
-            Freigeben geht danach hier mit „Freigeben“.
+            Freigeben bzw. vorlegen geht danach hier im Editor.
           </p>
         </details>
       </div>
       {meldung && <p className={meldung.art === 'ok' ? 'okm' : 'fehler'} role="status">{meldung.text}</p>}
-      {!p.darf && <p className="hinweis-box">Nur lesen: {p.nurLesen ?? 'Diese Sprache ist dir nicht zugeordnet.'}</p>}
+      {!p.darf && <p className="hinweis-box">Nur lesen: Diese Sprache ist dir nicht zugeordnet.</p>}
+      {p.darf && gesperrt && (
+        <p className="hinweis-box">
+          {p.chef
+            ? 'Freigegeben und gesperrt. Zum Ändern „Korrektur beginnen“: Die Website zeigt bis zur erneuten Freigabe weiter diese Fassung.'
+            : 'Freigegeben und gesperrt. Eine Korrektur beginnt die Chefredaktion; danach kannst du hier mitarbeiten. Fehler gern als Kommentar melden.'}
+        </p>
+      )}
+      {korr && <p className="hinweis-box">Korrektur von Ausgabe {p.ausgabe}: Hier bearbeitest du eine Arbeitskopie. Die Website zeigt weiter die freigegebene Fassung, bis die Korrektur freigegeben ist.</p>}
       {p.absaetze.length && p.quelle && Math.abs(p.quelle.absaetze.length - p.absaetze.length) > 2 && (
         <p className="hinweis-box">Original und Übersetzung haben unterschiedlich viele Absätze ({p.quelle.absaetze.length} / {p.absaetze.length}); die Gegenüberstellung ist dann nur ungefähr.</p>
       )}
@@ -240,14 +283,14 @@ export function Editor(p: Props) {
         <div className="ed-kopf">Kommentare</div>
 
         {quelleZeigen && p.quelle && <div className="quelle titelzeile" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}>{p.quelle.titel}</div>}
-        <input className="titel-feld" value={titel} onChange={(e) => setTitel(e.target.value)} readOnly={!p.darf} aria-label="Titel" lang={p.sprache} dir={richtung(p.sprache)} />
+        <input className="titel-feld" value={titel} onChange={(e) => setTitel(e.target.value)} readOnly={!bearbeitbar} aria-label="Titel" lang={p.sprache} dir={richtung(p.sprache)} />
         <div className="kom-spalte">{ohneAbsatz.map(kommentarKarte)}</div>
 
         {absaetze.map((a, i) => (
           <div className="zeile" key={i}>
             {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}><span className="nr">{i + 1}</span>{p.quelle.absaetze[i] ?? ''}</div>}
             <div lang={p.sprache} dir={richtung(p.sprache)}>
-              <Absatzfeld wert={a} gesperrt={!p.darf} label={`Absatz ${i + 1}`} onChange={(v) => setAbsaetze((alt) => alt.map((x, j) => (j === i ? v : x)))} />
+              <Absatzfeld wert={a} gesperrt={!bearbeitbar} label={`Absatz ${i + 1}`} onChange={(v) => setAbsaetze((alt) => alt.map((x, j) => (j === i ? v : x)))} />
             </div>
             <div className="kom-spalte">
               {(zuordnung.get(i) ?? []).map(kommentarKarte)}

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function RedaktionLayout({ children }: LayoutProps<'/redaktion'>) {
   const b = await aktuellerBenutzer()
   // Hinweis im Menü: Fassungen, die auf die eigene Freigabe warten
-  const wartet = b ? await prisma.fassung.count({ where: { status: 'ZUR_FREIGABE', ...(istAdmin(b) ? {} : { sprache: { in: b.chefSprachen } }) } }) : 0
+  const wartet = b ? await prisma.fassung.count({ where: { OR: [{ status: 'ZUR_FREIGABE' }, { korrekturStatus: 'ZUR_FREIGABE' }], ...(istAdmin(b) ? {} : { sprache: { in: b.chefSprachen } }) } }) : 0
   return (
     <html lang="de" className={SCHRIFTEN}>
       <body className="red">

@@ -25,10 +25,10 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
   const chefIn = sprachen.filter((l) => darfFreigeben(b, l))
 
   const [vorgelegt, mir, offen, zuletzt, anzahlSohbats, vorhanden] = await Promise.all([
-    prisma.fassung.findMany({ where: { sprache: { in: chefIn }, status: 'ZUR_FREIGABE' }, orderBy: { vorgelegtAm: 'asc' }, include: mitInfos }),
-    prisma.fassung.findMany({ where: { zugeteiltAnId: b.id, status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } }, orderBy: { sohbat: { datum: 'asc' } }, include: mitInfos }),
+    prisma.fassung.findMany({ where: { sprache: { in: chefIn }, OR: [{ status: 'ZUR_FREIGABE' }, { korrekturStatus: 'ZUR_FREIGABE' }] }, orderBy: { vorgelegtAm: 'asc' }, include: mitInfos }),
+    prisma.fassung.findMany({ where: { zugeteiltAnId: b.id, OR: [{ status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } }, { korrekturStatus: 'IN_PRUEFUNG' }] }, orderBy: { sohbat: { datum: 'asc' } }, include: mitInfos }),
     prisma.fassung.findMany({
-      where: { sprache: { in: sprachen }, status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } },
+      where: { sprache: { in: sprachen }, OR: [{ status: { in: ['ENTWURF', 'IN_PRUEFUNG'] } }, { korrekturStatus: 'IN_PRUEFUNG' }] },
       orderBy: [{ sohbat: { datum: 'desc' } }, { sprache: 'asc' }], include: mitInfos,
     }),
     prisma.fassung.findMany({
@@ -60,7 +60,7 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
                 <small className="mut"> {datumLang(f.sohbat.datum, 'de')} · {t.anlaesse[f.sohbat.anlass]} · Original {f.sohbat.originalsprachen.map((o) => o.toUpperCase()).join('/')}</small>
               </td>
               <td data-l="Sprache" className="c-spr"><span className="spr-code">{f.sprache.toUpperCase()}</span>{f.maschinell && <span className="pill">Claude</span>}</td>
-              <td data-l="Status" className="c-st"><span className={`st st-${f.status}`}>{STATUS[f.status]}</span></td>
+              <td data-l="Status" className="c-st"><span className={`st st-${f.korrekturStatus ?? f.status}`}>{f.korrekturStatus ? `Korrektur · ${STATUS[f.korrekturStatus]}` : STATUS[f.status]}</span></td>
               <td data-l="Zugeteilt an" className="c-an">
                 {zuteilbar && teams.has(f.sprache)
                   ? <Zuteilung fassung={f.id} an={f.zugeteiltAn?.id ?? null} team={bewerten(teams.get(f.sprache)!, f.sprache, f.sohbat.originalsprachen)} />

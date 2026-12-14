@@ -111,6 +111,8 @@ nicht doppelt (sessionStorage), bekannte Roboter werden ignoriert. Deshalb ist k
 
 Beim Freigeben einer Fassung erzeugt das Archiv das PDF selbst (`src/lib/pdf.ts`), in der Gestaltung der
 Word-Vorlage (Bilder und Schriften in `vorlage/`). Korrekturen an einer freigegebenen Fassung macht nur
-die Chefredaktion; sie sind sofort auf der Website, das PDF erzeugt man danach mit „PDF neu erzeugen“.
+die Chefredaktion an: Freigegebene Fassungen sind gesperrt, „Korrektur beginnen“ öffnet eine
+Arbeitskopie (die Website zeigt weiter die freigegebene Fassung), „Korrektur freigeben“ übernimmt sie als
+neue Ausgabe und erzeugt das PDF neu. Die Ausgabe wird nur intern in der Redaktion angezeigt.
 Öffentlich angeboten wird je Sprache das neueste PDF. Lokal setzt Chrome oder Edge den Text
 (`CHROMIUM_PFAD`, öffentlich, falls nicht gefunden), auf Vercel `@sparticuz/chromium`.

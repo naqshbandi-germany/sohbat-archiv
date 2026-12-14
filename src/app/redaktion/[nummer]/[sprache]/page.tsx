@@ -49,7 +49,7 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
   const pdfZustand: PdfZustand = f.pdfDateiId && neuestesPdf?.id === f.pdfDateiId
     ? (f.pdfMerkmal === pdfMerkmal(f.titel, f.text) ? 'aktuell' : 'veraltet')
     : neuestesPdf ? 'hochgeladen' : 'keins'
-  const gesperrt = f.status === 'FREIGEGEBEN' && !chef && darfBearbeiten(b, sprache)
+  const korrektur = f.status === 'FREIGEGEBEN' && f.korrekturText != null
 
   return (
     <main className="breit">
@@ -62,7 +62,7 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
         <span>Nr. {s.nummer}</span>
         <span>Original: {s.originalsprachen.map((o) => t.sprachname[o as keyof typeof t.sprachname] ?? o).join(', ')}</span>
         <span className="zut">Zugeteilt an:{' '}
-          {darfFreigeben(b, sprache) && f.status !== 'FREIGEGEBEN'
+          {darfFreigeben(b, sprache) && (f.status !== 'FREIGEGEBEN' || f.korrekturText != null)
             ? <Zuteilung fassung={f.id} an={f.zugeteiltAn?.id ?? null} team={bewerten(await teamLaden(sprache), sprache, s.originalsprachen)} />
             : <b>{f.zugeteiltAn?.name ?? '–'}</b>}
         </span>
@@ -71,15 +71,16 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
         fassungId={f.id}
         sprache={sprache}
         sprachname={t.sprachname[sprache]}
-        darf={darfBearbeiten(b, sprache) && !gesperrt}
+        darf={darfBearbeiten(b, sprache)}
         chef={chef}
         pdf={{ zustand: pdfZustand, id: neuestesPdf?.id ?? null }}
-        nurLesen={gesperrt ? 'Diese Fassung ist freigegeben. Korrekturen macht jetzt die Chefredaktion.' : null}
+        korrektur={korrektur ? f.korrekturStatus ?? 'IN_PRUEFUNG' : null}
+        ausgabe={f.ausgabe}
         status={f.status}
         maschinell={f.maschinell}
         stand={f.aktualisiertAm.toISOString()}
-        titel={f.titel}
-        absaetze={absaetze(f.text)}
+        titel={korrektur ? f.korrekturTitel ?? f.titel : f.titel}
+        absaetze={absaetze(korrektur ? f.korrekturText! : f.text)}
         quelle={quelle ? { sprache: quelle.sprache, sprachname: t.sprachname[quelle.sprache as keyof typeof t.sprachname] ?? quelle.sprache, titel: quelle.titel, absaetze: absaetze(quelle.text) } : null}
         kommentare={f.kommentare.map((k) => ({ id: k.id, zitat: k.zitat, absatz: k.absatz, text: k.text, autor: k.autor?.name ?? 'Claude', erledigt: k.erledigt, datum: k.erstelltAm.toLocaleDateString('de-DE') }))}
         versionen={f.versionen.map((v) => ({ id: v.id, wer: v.autor?.name ?? (v.notiz?.startsWith('Import') ? 'Import' : 'Claude'), wann: v.erstelltAm.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) }))}
