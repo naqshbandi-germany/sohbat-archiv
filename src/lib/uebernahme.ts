@@ -95,18 +95,28 @@ export async function ordnerUebernehmen(o: UOrdner, notiz = 'Import aus dem Sohb
   const erg: Ergebnis = { nummer: n, freigegeben: [], entwuerfe: [], uebersprungen: [] }
   const datum = new Date(Date.UTC(2000 + +n.slice(0, 2), +n.slice(2, 4) - 1, +n.slice(4, 6)))
   const alleF = fassungen.length ? fassungen : entwuerfe
-  const haupt = alleF.find((f) => f.sprache === 'de') ?? alleF[0]
+  // Originalsprache: Eine Fassung mit „Deutsche Übersetzung“ / „English translation“ im Kopf ist nicht das Original
+  const uebersetzt = (f: UFassung) => /übersetzung|translation|traduction|traduzione|çeviri|traducción|ترجمة/i.test(f.hinweis ?? '')
+  const originale = fassungen.some(uebersetzt) ? fassungen.filter((f) => !uebersetzt(f)).map((f) => f.sprache) : []
+  const haupt = alleF.find((f) => f.sprache === (originale[0] ?? 'de')) ?? alleF[0]
   const name = sprecherName(haupt.sprecher)
   const sprecher = await prisma.sprecher.upsert({ where: { slug: slug(name) }, create: { slug: slug(name), name }, update: {} })
   const ortN = ortName(haupt.ort ?? alleF.find((f) => f.ort)?.ort ?? null)
   const ort = ortN ? await prisma.ort.upsert({ where: { slug: slug(ortN) }, create: { slug: slug(ortN), name: ortN }, update: {} }) : null
-  const angaben = { datum, anlass: anlassAus(haupt.anlass, haupt.titel ?? '', datum), sprecherId: sprecher.id, ortId: ort?.id ?? null }
+  const anlass = anlassAus(haupt.anlass, haupt.titel ?? '', datum)
+  // Name des Festes oder der Nacht („Laylatul Raghaib“) als Zusatz zum Anlass
+  const zusatz = (anlass === 'HEILIGE_NACHT' || anlass === 'EID') && haupt.anlass && !/^(heilige nacht|holy night|eid)$/i.test(haupt.anlass.trim()) ? haupt.anlass.trim() : null
+  const angaben = {
+    datum, anlass, sprecherId: sprecher.id, ortId: ort?.id ?? null,
+    ...(zusatz && { anlassZusatz: zusatz }),
+    ...(originale.length && { originalsprachen: originale }),
+  }
   const vorhanden = await prisma.sohbat.findUnique({ where: { nummer: n } })
   // vom Admin geprüfte Angaben nicht überschreiben
   if (!vorhanden?.angabenGeprueft) {
     await prisma.sohbat.upsert({
       where: { nummer: n },
-      create: { nummer: n, ...angaben, originalsprachen: [fassungen.some((f) => f.sprache === 'de') || !fassungen.length ? 'de' : haupt.sprache] },
+      create: { originalsprachen: ['de'], nummer: n, ...angaben },
       update: angaben,
     })
   }
