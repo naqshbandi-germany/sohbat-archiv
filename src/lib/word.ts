@@ -46,6 +46,7 @@ export async function wordErzeugen(o: {
     }),
   ]
   const KOPF = 2 // Titel und Untertitel vor dem Text
+  const rtl = o.sprache === 'ar' // Schreibrichtung von rechts nach links
 
   // Kommentare an Textstellen verankern: [Block, Start, Ende] in Zeichen des sichtbaren Textes
   const anker = o.kommentare.map((k) => {
@@ -85,10 +86,10 @@ export async function wordErzeugen(o: {
       const naechste = schnitte[k + 1]
       if (naechste == null || naechste <= pos) return
       const t = [...grenzen].reverse().find((g) => g.pos <= pos)!.t
-      kinder.push(new TextRun({ text: text.slice(pos, naechste), bold: t.b, italics: t.i }))
+      kinder.push(new TextRun({ text: text.slice(pos, naechste), bold: t.b, italics: t.i, rightToLeft: rtl, language: { value: o.sprache, ...(rtl && { bidirectional: o.sprache }) } }))
     })
     const stil = { titel: 'Title', untertitel: 'Subtitle', ueberschrift: 'Heading2', zitat: 'Quote', absatz: undefined }[b.art]
-    return new Paragraph({ style: stil, children: kinder })
+    return new Paragraph({ style: stil, children: kinder, bidirectional: rtl })
   })
 
   const doc = new Document({

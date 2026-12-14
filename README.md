@@ -1,6 +1,6 @@
 # Sohbat-Archiv
 
-Online-Archiv der verschriftlichten Sohbats in fünf Sprachen (DE, EN, TR, FR, IT): lesen, suchen, filtern, PDF herunterladen.
+Online-Archiv der verschriftlichten Sohbats in sieben Sprachen (DE, EN, TR, FR, IT, ES, AR; Arabisch von rechts nach links): lesen, suchen, filtern, PDF herunterladen.
 Alle Texte und Dateien (PDF, Word, SRT) liegen gesichert in der Postgres-Datenbank.
 
 Technik: Next.js 16, Prisma 5, Postgres-Volltextsuche mit Wortstämmen je Sprache (`suche_konfig()` in der ersten Migration).
@@ -52,7 +52,7 @@ Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hos
   samt Word-Kommentaren, solange es die Sprache nicht schon freigegeben gibt und niemand daran gearbeitet hat.
 - **Admin-Prüfung** unter „Sohbats prüfen“: Datum, Anlass (mit genauem Anlass), Sprecher, Ort, Originalsprache,
   Video und Dauer korrigieren und als geprüft markieren; Schlagwort-Vorschläge mit Textstelle bestätigen oder ablehnen.
-- **Schlagworte**: gepflegte Liste mit Bezeichnung in fünf Sprachen und Suchbegriffen (`skripte/schlagworte.json`,
+- **Schlagworte**: gepflegte Liste mit Bezeichnung in allen Sprachen und Suchbegriffen (`skripte/schlagworte.json`,
   danach im Admin unter „Schlagworte“). `npm run schlagworte` übernimmt neue Einträge und berechnet die Vorschläge;
   der Import tut das am Ende automatisch. Themen, die in fast jeder Sohbat vorkommen, werden seltener vorgeschlagen.
   Bestätigte und abgelehnte Schlagworte bleiben bei jeder Neuberechnung erhalten. Öffentlich erscheinen nur bestätigte.
@@ -60,7 +60,7 @@ Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hos
 ## Als Nächstes
 
 - Der Sohbat-Skill soll Übersetzungen mit Word-Kommentaren zu unsicheren Stellen liefern.
-- Upload-Schnittstelle für den Sohbat-Skill; Schlagwort-Liste in fünf Sprachen.
+- Upload-Schnittstelle für den Sohbat-Skill; Schlagwort-Liste in allen Sprachen.
 
 ## Word-Weg in der Redaktion
 

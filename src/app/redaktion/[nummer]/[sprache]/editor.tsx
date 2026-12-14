@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
+import { richtung } from '@/lib/i18n'
 import { freigeben, kommentarErledigt, kommentarNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
@@ -215,14 +216,14 @@ export function Editor(p: Props) {
         <div className="ed-kopf">{p.sprachname}</div>
         <div className="ed-kopf">Kommentare</div>
 
-        {quelleZeigen && p.quelle && <div className="quelle titelzeile" lang={p.quelle.sprache}>{p.quelle.titel}</div>}
-        <input className="titel-feld" value={titel} onChange={(e) => setTitel(e.target.value)} readOnly={!p.darf} aria-label="Titel" lang={p.sprache} />
+        {quelleZeigen && p.quelle && <div className="quelle titelzeile" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}>{p.quelle.titel}</div>}
+        <input className="titel-feld" value={titel} onChange={(e) => setTitel(e.target.value)} readOnly={!p.darf} aria-label="Titel" lang={p.sprache} dir={richtung(p.sprache)} />
         <div className="kom-spalte">{ohneAbsatz.map(kommentarKarte)}</div>
 
         {absaetze.map((a, i) => (
           <div className="zeile" key={i}>
-            {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache}><span className="nr">{i + 1}</span>{p.quelle.absaetze[i] ?? ''}</div>}
-            <div lang={p.sprache}>
+            {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}><span className="nr">{i + 1}</span>{p.quelle.absaetze[i] ?? ''}</div>}
+            <div lang={p.sprache} dir={richtung(p.sprache)}>
               <Absatzfeld wert={a} gesperrt={!p.darf} label={`Absatz ${i + 1}`} onChange={(v) => setAbsaetze((alt) => alt.map((x, j) => (j === i ? v : x)))} />
             </div>
             <div className="kom-spalte">

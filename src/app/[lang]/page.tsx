@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { alleEintraege, anzeigeSprache, FILTER_SCHLUESSEL, MARKE, passt, volltextSuche, werte, type Eintrag, type Filter } from '@/lib/archiv'
-import { SPRACHEN, TEXTE, istSprache, type Sprache } from '@/lib/i18n'
+import { SPRACHEN, TEXTE, istSprache, richtung, type Sprache } from '@/lib/i18n'
 import { Suchfeld } from '@/components/suchfeld'
 import { Sortierung } from '@/components/sortierung'
 import { segen } from '@/components/segen'
@@ -133,18 +133,18 @@ export default async function Archiv({ params, searchParams }: PageProps<'/[lang
                     <div className="dt">
                       <span className={`an a-${e.anlass}`}>{t.anlaesse[e.anlass]}{e.anlassZusatz && <small>{e.anlassZusatz}</small>}</span>
                       <b>{e.datum.getUTCDate()}</b>
-                      <span>{t.monate[e.datum.getUTCMonth()].slice(0, 3)} {e.datum.getUTCFullYear()}</span>
+                      <span>{lang === 'ar' ? t.monate[e.datum.getUTCMonth()] : t.monate[e.datum.getUTCMonth()].slice(0, 3)} {e.datum.getUTCFullYear()}</span>
                       <span>{t.tage[e.datum.getUTCDay()]}</span>
                     </div>
                     <div>
-                      <h2><Link href={`/${lang}/${e.nummer}${q ? '?q=' + encodeURIComponent(q) : ''}`} lang={l}>{segen(e.titel[l])}</Link></h2>
+                      <h2><Link href={`/${lang}/${e.nummer}${q ? '?q=' + encodeURIComponent(q) : ''}`} lang={l} dir={richtung(l)}>{segen(e.titel[l])}</Link></h2>
                       {l !== lang && <p className="fb">{t.nochNicht(t.sprachname[lang])} · {t.angezeigt(t.sprachname[l as Sprache] ?? l)}</p>}
                       <div className="meta">
                         <span>{e.sprecher.name}</span>
                         {e.ort && <span>{e.ort.name}</span>}
                         {e.dauerMinuten && <span>{e.dauerMinuten} {t.minuten}</span>}
                       </div>
-                      {hit?.ausschnitt && <p className="snip" lang={hit.sprache}><Ausschnitt text={hit.ausschnitt} /></p>}
+                      {hit?.ausschnitt && <p className="snip" lang={hit.sprache} dir={richtung(hit.sprache)}><Ausschnitt text={hit.ausschnitt} /></p>}
                       <div className="row2">
                         <span className="langs">
                           {SPRACHEN.map((x) => (

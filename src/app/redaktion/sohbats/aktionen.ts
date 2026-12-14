@@ -103,11 +103,13 @@ export async function vorschlaegeNeu(nummer: string) {
 export type ListenMeldung = { ok?: string; fehler?: string; nr?: number } | undefined
 
 const Namen = z.object({
-  de: z.string().trim().min(1, 'Bitte alle fünf Bezeichnungen ausfüllen.'),
-  en: z.string().trim().min(1, 'Bitte alle fünf Bezeichnungen ausfüllen.'),
-  tr: z.string().trim().min(1, 'Bitte alle fünf Bezeichnungen ausfüllen.'),
-  fr: z.string().trim().min(1, 'Bitte alle fünf Bezeichnungen ausfüllen.'),
-  it: z.string().trim().min(1, 'Bitte alle fünf Bezeichnungen ausfüllen.'),
+  de: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  en: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  tr: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  fr: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  it: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  es: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
+  ar: z.string().trim().min(1, 'Bitte alle Bezeichnungen ausfüllen.'),
   begriffe: z.string(),
 })
 

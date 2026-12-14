@@ -33,7 +33,7 @@ export async function alleEintraege(): Promise<Eintrag[]> {
       originalsprachen: r.originalsprachen, dauerMinuten: r.dauerMinuten,
       titel: Object.fromEntries(r.fassungen.map((f) => [f.sprache, f.titel])),
       schlagworte: r.schlagworte.map(({ schlagwort: s }) => ({
-        slug: s.slug, name: { de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it },
+        slug: s.slug, name: { de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it, es: s.es, ar: s.ar },
       })),
     }))
 }

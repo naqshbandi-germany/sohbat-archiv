@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { SCHRIFTEN } from '@/lib/schriften'
-import { SPRACHEN, TEXTE, istSprache } from '@/lib/i18n'
+import { SPRACHEN, TEXTE, istSprache, richtung } from '@/lib/i18n'
 import { SprachWahl } from '@/components/sprach-wahl'
 import '../globals.css'
 
@@ -22,7 +22,7 @@ export default async function Layout({ children, params }: LayoutProps<'/[lang]'
   const { lang } = await params
   if (!istSprache(lang)) notFound()
   return (
-    <html lang={lang} className={SCHRIFTEN}>
+    <html lang={lang} dir={richtung(lang)} className={SCHRIFTEN}>
       <body>
         <header className="top">
           <div className="bar">

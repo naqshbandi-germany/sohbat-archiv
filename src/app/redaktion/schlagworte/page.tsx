@@ -15,17 +15,17 @@ export default async function Schlagworte() {
     <main>
       <h1>Schlagworte</h1>
       <p className="mut">
-        Jedes Schlagwort hat eine Bezeichnung in allen fünf Sprachen. Die Suchbegriffe sind Wortanfänge, an denen es im
+        Jedes Schlagwort hat eine Bezeichnung in allen Sprachen des Archivs. Die Suchbegriffe sind Wortanfänge, an denen es im
         deutschen oder englischen Text erkannt wird („vertrau“ findet „vertrauen“). Mit „=“ am Ende zählt nur das ganze Wort.
       </p>
       <NeuBerechnen />
       <div className="sw-tabelle">
         <div className="sw-th"><span>Deutsch</span><span>Englisch</span><span>Türkisch</span><span>Französisch</span><span>Italienisch</span><span>Suchbegriffe</span><span>Sohbats</span><span /></div>
         {liste.map((s) => (
-          <SchlagwortZeile key={s.id} s={{ id: s.id, de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it, begriffe: s.synonyme.join(', ') }}
+          <SchlagwortZeile key={s.id} s={{ id: s.id, de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it, es: s.es, ar: s.ar, begriffe: s.synonyme.join(', ') }}
             anzahl={s._count.sohbats} offen={offen.find((o) => o.schlagwortId === s.id)?._count ?? 0} />
         ))}
-        <SchlagwortZeile s={{ id: '', de: '', en: '', tr: '', fr: '', it: '', begriffe: '' }} anzahl={0} offen={0} />
+        <SchlagwortZeile s={{ id: '', de: '', en: '', tr: '', fr: '', it: '', es: '', ar: '', begriffe: '' }} anzahl={0} offen={0} />
       </div>
     </main>
   )

@@ -1,10 +1,11 @@
 'use client'
 
+import { SPRACHEN, TEXTE } from '@/lib/i18n'
 import { startTransition, useActionState, useState } from 'react'
 import { OHNE_ORIGINAL, ROLLE_NAME, STUFEN, STUFE_HILFE, STUFE_NAME, kannOriginal, kannZielsprache, type Kenntnisse, type Stufe } from '@/lib/rollen'
 import { benachrichtigungenSetzen, benutzerAendern, benutzerAnlegen, benutzerLoeschen, einladungErneuern, kenntnisseSpeichern, type BenutzerMeldung } from './aktionen'
 
-const SPR = [['de', 'Deutsch'], ['en', 'Englisch'], ['tr', 'Türkisch'], ['fr', 'Französisch'], ['it', 'Italienisch']] as const
+const SPR = SPRACHEN.map((l) => [l, TEXTE.de.sprachname[l]] as const)
 type Rolle = keyof typeof ROLLE_NAME
 
 function Meldung({ m }: { m: BenutzerMeldung }) {

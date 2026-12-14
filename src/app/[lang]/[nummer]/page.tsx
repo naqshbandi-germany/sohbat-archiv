@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { alleEintraege, anzeigeSprache } from '@/lib/archiv'
-import { SPRACHEN, TEXTE, datumLang, istSprache, type Sprache } from '@/lib/i18n'
+import { SPRACHEN, TEXTE, datumLang, istSprache, richtung, type Sprache } from '@/lib/i18n'
 import { SohbatText } from '@/components/sohbat-text'
 import { segen } from '@/components/segen'
 import { Vorschaubild } from '@/components/vorschaubild'
@@ -59,7 +59,7 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
 
   return (
     <main>
-      <p className="back"><Link href={`/${lang}`}>← {t.zurueck}</Link></p>
+      <p className="back"><Link href={`/${lang}`}>{richtung(lang) === 'rtl' ? '→' : '←'} {t.zurueck}</Link></p>
       <div className="rd">
         <article>
           <div className="meta">
@@ -69,7 +69,7 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
             {s.ort && <span>{s.ort.name}</span>}
             <span>{t.original}: {s.originalsprachen.map((o) => t.sprachname[o as Sprache] ?? o).join(', ')}</span>
           </div>
-          <h1 lang={l}>{segen(f.titel)}</h1>
+          <h1 lang={l} dir={richtung(l)}>{segen(f.titel)}</h1>
           {l !== lang && <p className="fb">{t.nochNicht(t.sprachname[lang])} · {t.angezeigt(t.sprachname[l as Sprache])}</p>}
           {f.hinweis && <p className="hinweis" lang={l}>{f.hinweis}</p>}
           <div className="tabs" role="group" aria-label={t.lesesprache}>
@@ -102,7 +102,7 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
             <ul className="rel">
               {aehnlich.map(({ e }) => (
                 <li key={e.nummer}>
-                  <Link href={`/${lang}/${e.nummer}`}>{segen(e.titel[anzeigeSprache(e, lang)])}</Link>
+                  <Link href={`/${lang}/${e.nummer}`} lang={anzeigeSprache(e, lang)} dir={richtung(anzeigeSprache(e, lang))}>{segen(e.titel[anzeigeSprache(e, lang)])}</Link>
                   <small>{datumLang(e.datum, lang)} · {e.sprecher.name}</small>
                 </li>
               ))}

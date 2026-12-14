@@ -217,6 +217,8 @@ model Schlagwort {
   tr       String
   fr       String
   it       String
+  es       String             @default("")
+  ar       String             @default("")
   // Wortanfänge, an denen der Begriff im Text erkannt wird (alle Sprachen), z. B. „zikir“, „dhikr“, „gedenken“
   synonyme String[]
   sohbats  SohbatSchlagwort[]

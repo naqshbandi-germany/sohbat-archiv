@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { segen } from './segen'
+import { richtung } from '@/lib/i18n'
 
 /**
  * Stellt den Text in der Auszeichnung von docx_lesen.py dar:
@@ -10,7 +11,7 @@ export function SohbatText({ text, lang }: { text: string; lang: string }) {
   const bloecke = text.split(/\n+/).map((z) => z.trimEnd()).filter((z) => z.trim())
   let nr = 0
   return (
-    <div className="txt" lang={lang}>
+    <div className="txt" lang={lang} dir={richtung(lang)}>
       {bloecke.map((z, i) => {
         if (/^#{1,3}\s/.test(z)) return <h2 key={i}>{inline(z.replace(/^#+\s*/, ''))}</h2>
         if (z.startsWith('>')) {

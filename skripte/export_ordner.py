@@ -119,8 +119,8 @@ def ordner_lesen(haupt, nummer, pdf_ordner):
     # Entwürfe von Claude (z. B. sohbat-261203_en_entwurf.docx) mit ihren Word-Kommentaren, für die Redaktion
     # Orte: Hauptordner, „bearbeitung“ (…_en_entwurf.docx) und „uebersetzungen“ (…_tr.docx usw. samt PDF)
     entwuerfe = []
-    for unter, muster in (('', r'_(de|en|tr|fr|it)_entwurf\.docx$'), ('bearbeitung', r'_(de|en|tr|fr|it)_entwurf\.docx$'),
-                          ('uebersetzungen', r'_(de|en|tr|fr|it)\.docx$')):
+    for unter, muster in (('', r'_(de|en|tr|fr|it|es|ar)_entwurf\.docx$'), ('bearbeitung', r'_(de|en|tr|fr|it|es|ar)_entwurf\.docx$'),
+                          ('uebersetzungen', r'_(de|en|tr|fr|it|es|ar)\.docx$')):
         u = os.path.join(pfad, unter)
         if not os.path.isdir(u):
             continue
@@ -130,7 +130,7 @@ def ordner_lesen(haupt, nummer, pdf_ordner):
             m = re.search(muster, n, re.I)
             sp = m.group(1).lower() if m else None
             if unter == 'uebersetzungen' and n.lower().endswith('.pdf'):
-                ms = re.search(r'_(de|en|tr|fr|it)_', n, re.I)
+                ms = re.search(r'_(de|en|tr|fr|it|es|ar)_', n, re.I)
                 if ms:
                     dateien.append({'pfad': os.path.join(u, n), 'art': 'PDF', 'sprache': ms.group(1).lower()})
                 continue

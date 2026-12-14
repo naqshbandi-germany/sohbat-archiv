@@ -139,7 +139,7 @@ export async function mailEinladung(an: { email: string; name: string }, linkPfa
   return senden({
     an, betreff: 'Einladung in die Redaktion des Sohbat-Archivs',
     absaetze: [
-      `${vonName} hat dich in die Redaktion des Sohbat-Archivs eingeladen. Dort werden die Sohbats geprüft und in fünf Sprachen übersetzt.`,
+      `${vonName} hat dich in die Redaktion des Sohbat-Archivs eingeladen. Dort werden die Sohbats geprüft und in mehrere Sprachen übersetzt.`,
       'Über den Knopf legst du dein Passwort fest. Der Link ist 7 Tage gültig.',
     ],
     knopf: { text: 'Passwort festlegen', pfad: linkPfad },

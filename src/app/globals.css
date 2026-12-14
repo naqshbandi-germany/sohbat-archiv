@@ -12,7 +12,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}
 :focus-visible{outline:3px solid var(--cor);outline-offset:2px}
 .top{background:var(--cobd);color:#fff;padding:0 max(4vw,16px)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:1240px;margin:auto;padding:14px 0}
-.brand{font:700 22px/1 var(--tx);color:#fff;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand{font:700 22px/1 var(--tx);color:#fff;text-decoration:none;margin-inline-end:auto;display:flex;align-items:center;gap:10px}
 .brand svg{width:28px;height:28px}
 .ls{display:flex;gap:2px}
 .ls a{color:#dfe6ff;text-decoration:none;padding:10px 9px;border-radius:8px;font-weight:600;font-size:14px;min-width:40px;text-align:center}
@@ -36,7 +36,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 64px}
 .opt.zero{opacity:.45}
 .f-klein{display:none}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
-.count{font-weight:700;font-size:18px;margin-right:auto}
+.count{font-weight:700;font-size:18px;margin-inline-end:auto}
 .rbar select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px;min-height:44px}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:6px 12px;font-size:14px;min-height:36px;color:var(--ink);text-decoration:none}
 .chip b{font-weight:600}
@@ -54,7 +54,7 @@ main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 64px}
 .it h2 a{color:var(--ink);text-decoration:none}
 .it h2 a:hover{color:var(--cob);text-decoration:underline}
 .meta{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 14px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--mut)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;background:var(--mut)}
 /* Farbe je Anlass: --ac für Etikett und Punkt */
 .a-KHATM{--ac:#2f5fc4}.a-JUMA{--ac:#0d8579}.a-EID{--ac:#a8740a}.a-MAULID{--ac:#2e7d4f}.a-HEILIGE_NACHT{--ac:#4b3a99}.a-DHIKR{--ac:#c65a22}.a-WINTERCAMP{--ac:#3b7ea8}.a-SOMMERCAMP{--ac:#b8453c}.a-SONSTIGES{--ac:#5b6478}
 .dot{background:var(--ac,var(--mut))}
@@ -84,8 +84,8 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
 .txt{font:19px/1.75 var(--tx);max-width:66ch}
 .txt p{position:relative;margin:0 0 1.1em}
 .txt h2{font:700 23px/1.3 var(--tx);margin:1.6em 0 .6em}
-.txt blockquote{margin:0 0 1.1em;padding:4px 0 4px 20px;border-left:3px solid var(--tq);font-style:italic}
-.pa{position:absolute;left:-30px;top:2px;color:var(--mut);font:14px var(--ui);padding:4px;opacity:0;text-decoration:none}
+.txt blockquote{margin:0 0 1.1em;padding-block:4px;padding-inline:20px 0;border-inline-start:3px solid var(--tq);font-style:italic}
+.pa{position:absolute;inset-inline-start:-30px;top:2px;color:var(--mut);font:14px var(--ui);padding:4px;opacity:0;text-decoration:none}
 .txt p:hover .pa,.pa:focus{opacity:.8}
 .side h2{font:600 15px/1.2 var(--ui);color:var(--mut);margin:0 0 10px}
 .side section{border-top:1px solid var(--line);padding:16px 0 20px}
@@ -116,7 +116,7 @@ body.red h2{font:700 20px/1.3 var(--tx);margin:28px 0 10px}
 .feld{display:grid;gap:6px;border:0;padding:0;margin:0}
 .feld>span,.feld legend{font-weight:600;font-size:14px}
 .feld input,.feld select,.kom textarea,.b-form select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
-.opt-r{display:inline-flex;align-items:center;gap:6px;margin-right:12px;min-height:32px}
+.opt-r{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;min-height:32px}
 .spr{display:inline-flex;flex-wrap:wrap}
 .fehler{color:#b3261e;background:#fdecea;border-radius:8px;padding:10px 12px;margin:0}
 .okm{color:#185c37;background:#e6f4ea;border-radius:8px;padding:10px 12px;margin:0}
@@ -130,7 +130,7 @@ table.stack .titel{font:600 16px/1.3 var(--tx);color:var(--ink)}
 @media (min-width:761px){table.stack .zahl{text-align:center}}
 .b-form{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .btn.klein{min-height:36px;padding:6px 12px}
-.pill{display:inline-block;margin-left:6px;font-size:12px;padding:2px 8px;border-radius:99px;background:#efe9fb;color:#4b3a99}
+.pill{display:inline-block;margin-inline-start:6px;font-size:12px;padding:2px 8px;border-radius:99px;background:#efe9fb;color:#4b3a99}
 .st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px}
 .st-ENTWURF{background:#fff1e6;color:#9a4a12}
 .st-IN_PRUEFUNG{background:#e8f0fe;color:#2f5fc4}
@@ -183,10 +183,10 @@ textarea.abs:focus{outline:2px solid var(--tq);border-color:transparent}
   .fehler{background:#4a1c1a;color:#ffb4ab}.okm{background:#1c3a28;color:#a8e0b8}.hinweis-box{background:#3d3418;color:#f0dea0}
 }
 /* Admin-Prüfung */
-.admin-hinweis{display:block;color:var(--ink);text-decoration:none;border-left:4px solid var(--cor)}
+.admin-hinweis{display:block;color:var(--ink);text-decoration:none;border-inline-start:4px solid var(--cor)}
 .admin-hinweis:hover{border-color:var(--cob)}
 .chip.zero{opacity:.6}
-.chip .st{margin-left:2px}
+.chip .st{margin-inline-start:2px}
 .angaben{max-width:820px}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .feld select{width:100%}
@@ -197,8 +197,8 @@ body.red h3{font:600 15px/1.3 var(--ui);color:var(--mut);margin:18px 0 8px}
 .sw-leiste .platz,.sw-kopf .platz{flex:1}
 .sw-liste{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .sw{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.sw-ja{border-left:4px solid var(--tq)}
-.sw-offen{border-left:4px solid #e0a43a}
+.sw-ja{border-inline-start:4px solid var(--tq)}
+.sw-offen{border-inline-start:4px solid #e0a43a}
 .sw-nein{opacity:.65}
 .sw-stelle{margin:6px 0 0;font:15px/1.5 var(--tx);color:var(--mut)}
 .sw-stelle mark{background:var(--mark);color:var(--ink);border-radius:3px;padding:0 2px}
@@ -259,4 +259,11 @@ table.sf td{padding:3px 12px 3px 0}
 @media (prefers-color-scheme:dark){.st-ZUR_FREIGABE{background:#3d3214;color:#f4d27a}.kn{background:#2a2d36;color:#ddd}.kn-MUTTERSPRACHE,.kn-FLIESSEND{background:#1e3526;color:#9fd8b0}.pill.team{background:#1f2d4a;color:#a9c4ff}.warn{background:#3a2616;color:#f3b98a}}
 .zeile.kopf{justify-content:space-between;margin-top:8px}
 .zeile.kopf h2{margin:0}
-.nav-zahl{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;text-align:center}
+.nav-zahl{display:inline-block;min-width:18px;padding:0 5px;margin-inline-start:4px;border-radius:99px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;text-align:center}
+
+/* Arabisch: Naskh-Schrift, etwas größer; lateinische Teile (Namen, Zahlen) bleiben in den Hausschriften */
+:lang(ar){font-family:var(--f-naskh),var(--ui),system-ui,sans-serif}
+.txt:lang(ar),h1:lang(ar),h2:lang(ar),.titel:lang(ar){font-family:var(--f-naskh),var(--tx),serif}
+.txt:lang(ar){font-size:1.12em;line-height:1.9}
+.txt:lang(ar) blockquote{font-style:normal}
+textarea:lang(ar),input:lang(ar){font-family:var(--f-naskh),var(--ui),sans-serif;font-size:1.08em}
