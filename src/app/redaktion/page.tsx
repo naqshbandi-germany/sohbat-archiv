@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { anmeldungNoetig } from '@/lib/auth'
 import { SPRACHEN, TEXTE, datumLang, type Sprache } from '@/lib/i18n'
-import { STATUS_NAME as STATUS, darfFreigeben, istAdmin } from '@/lib/rollen'
+import { STATUS_NAME as STATUS, darfFreigeben, istAdmin, kenntnisseLesen } from '@/lib/rollen'
 import { bewerten, teamLaden } from '@/lib/zuteilung'
 import { segen } from '@/components/segen'
 import { AutoZuteilen, Zuteilung } from './uebersicht-teile'
@@ -45,6 +45,7 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
     prisma.sohbat.count({ where: { schlagworte: { some: { bestaetigt: false, abgelehnt: false } } } }),
   ]) : null
   const t = TEXTE.de
+  const ohneKenntnisse = !Object.keys(kenntnisseLesen((await prisma.benutzer.findUnique({ where: { id: b.id }, select: { kenntnisse: true } }))?.kenntnisse)).length
 
   type Zeile = (typeof offen)[number]
   const tabelle = (zeilen: Zeile[], zuteilbar: boolean) => (
@@ -87,6 +88,11 @@ export default async function Uebersicht({ searchParams }: PageProps<'/redaktion
         {sprachen.map((l) => `${l.toUpperCase()} ${vorhanden.find((v) => v.sprache === l)?._count ?? 0}`).join(' · ')}
       </p>
 
+      {ohneKenntnisse && b.rolle === 'REDAKTEUR' && (
+        <Link className="karte admin-hinweis" href="/redaktion/profil">
+          <b>Bitte ergänzen:</b> Deine Sprachkenntnisse fehlen noch. Trag sie unter „Mein Profil“ ein, damit dir passende Sohbats zugeteilt werden →
+        </Link>
+      )}
       {admin && (admin[0] > 0 || admin[1] > 0) && (
         <Link className="karte admin-hinweis" href="/redaktion/sohbats">
           <b>Für Admins:</b> Angaben von {admin[0]} Sohbats ungeprüft, Schlagwort-Vorschläge bei {admin[1]} Sohbats offen →

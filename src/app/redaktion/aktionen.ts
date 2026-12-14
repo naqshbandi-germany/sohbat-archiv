@@ -44,5 +44,5 @@ export async function passwortSetzenAktion(_: Meldung, form: FormData): Promise<
   // alle alten Sitzungen beenden, dann neu anmelden
   await prisma.sitzung.deleteMany({ where: { benutzerId: b.id } })
   await sitzungAnlegen(b.id)
-  redirect('/redaktion')
+  redirect('/redaktion/profil?willkommen=1')
 }

@@ -36,7 +36,7 @@ export function SprachFelder({ kenntnisse, team, mitTeam }: { kenntnisse: Kenntn
   }
   return (
     <div className="sprachfelder">
-      <table className="sf">
+      <table className="sprachtab">
         <thead><tr><th>Sprache</th><th>Kenntnisse</th>{mitTeam && <th>Team</th>}</tr></thead>
         <tbody>
           {SPR.map(([l, n]) => (

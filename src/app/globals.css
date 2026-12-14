@@ -246,9 +246,10 @@ body.red h3{font:600 15px/1.3 var(--ui);color:var(--mut);margin:18px 0 8px}
 .kn-FLIESSEND{background:#eef6e6;color:#3c6a12}
 .warn-k{color:#9a4a12;font-weight:600}
 .warn{color:#9a4a12;background:#fff1e6;padding:6px 10px;border-radius:6px;margin:6px 0}
-table.sf{border-collapse:collapse;margin:4px 0}
-table.sf th{font-size:12px;text-align:left;color:var(--mut);font-weight:600;padding:2px 12px 2px 0}
-table.sf td{padding:3px 12px 3px 0}
+table.sprachtab{border-collapse:collapse;margin:4px 0}
+table.sprachtab th{font-size:12px;text-align:start;color:var(--mut);font-weight:600;padding:2px 12px 2px 0}
+table.sprachtab td{padding:3px 12px 3px 0}
+table.sprachtab select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 .sf-hilfe{font-size:14px;color:var(--mut);margin:6px 0}
 .sf-hilfe summary{cursor:pointer;color:var(--cob)}
 .feld-hilfe{display:block;margin-top:2px}
