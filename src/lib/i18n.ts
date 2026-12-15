@@ -14,6 +14,7 @@ type Texte = {
   archiv: string; titel: string; suche: string; nurTitel: string; volltext: string
   sohbats: (n: number) => string; neueste: string; aelteste: string; relevanz: string
   sprecher: string; anlass: string; ort: string; original: string; uebersetzt: string; jahr: string; schlagworte: string
+  redaktion: string
   zuruecksetzen: string; keine: string; nochNicht: (l: string) => string; angezeigt: (l: string) => string
   zurueck: string; pdf: string; video: string; inArbeit: string; aehnliche: string; zitieren: string; filter: string
   sprachname: Record<Sprache, string>; anlaesse: Record<Anlass, string>; tage: string[]; monate: string[]
@@ -25,6 +26,7 @@ const de: Texte = {
   nurTitel: 'Nur Titel', volltext: 'Volltext', sohbats: (n) => `${n} ${n === 1 ? 'Sohbat' : 'Sohbats'}`,
   neueste: 'Neueste zuerst', aelteste: 'Älteste zuerst', relevanz: 'Beste Treffer',
   sprecher: 'Sprecher', anlass: 'Anlass', ort: 'Ort', original: 'Originalsprache', uebersetzt: 'Verfügbar auf', jahr: 'Jahr', schlagworte: 'Schlagworte',
+  redaktion: 'Redaktion',
   zuruecksetzen: 'Alle zurücksetzen', keine: 'Keine Sohbat passt zu dieser Suche.',
   nochNicht: (l) => `Noch nicht auf ${l}`, angezeigt: (l) => `angezeigt: ${l}`,
   zurueck: 'Zurück zum Archiv', pdf: 'PDF herunterladen', video: 'Video ansehen', inArbeit: 'in Arbeit',
@@ -41,6 +43,7 @@ const en: Texte = {
   nurTitel: 'Titles only', volltext: 'Full text', sohbats: (n) => `${n} ${n === 1 ? 'sohbat' : 'sohbats'}`,
   neueste: 'Newest first', aelteste: 'Oldest first', relevanz: 'Best match',
   sprecher: 'Speaker', anlass: 'Occasion', ort: 'Place', original: 'Original language', uebersetzt: 'Available in', jahr: 'Year', schlagworte: 'Topics',
+  redaktion: 'Editorial team',
   zuruecksetzen: 'Reset all', keine: 'No sohbat matches this search.',
   nochNicht: (l) => `Not yet in ${l}`, angezeigt: (l) => `shown: ${l}`,
   zurueck: 'Back to the archive', pdf: 'Download PDF', video: 'Watch video', inArbeit: 'in progress',
@@ -57,6 +60,7 @@ const tr: Texte = {
   nurTitel: 'Yalnızca başlık', volltext: 'Tam metin', sohbats: (n) => `${n} sohbet`,
   neueste: 'En yeni', aelteste: 'En eski', relevanz: 'En iyi eşleşme',
   sprecher: 'Konuşmacı', anlass: 'Vesile', ort: 'Yer', original: 'Orijinal dil', uebersetzt: 'Mevcut dil', jahr: 'Yıl', schlagworte: 'Konular',
+  redaktion: 'Editörler',
   zuruecksetzen: 'Tümünü sıfırla', keine: 'Bu aramaya uyan sohbet yok.',
   nochNicht: (l) => `Henüz ${l} değil`, angezeigt: (l) => `gösterilen: ${l}`,
   zurueck: 'Arşive dön', pdf: 'PDF indir', video: 'Videoyu izle', inArbeit: 'hazırlanıyor',
@@ -73,6 +77,7 @@ const fr: Texte = {
   nurTitel: 'Titres seulement', volltext: 'Texte intégral', sohbats: (n) => `${n} ${n === 1 ? 'sohbat' : 'sohbats'}`,
   neueste: 'Plus récents', aelteste: 'Plus anciens', relevanz: 'Pertinence',
   sprecher: 'Orateur', anlass: 'Occasion', ort: 'Lieu', original: 'Langue originale', uebersetzt: 'Disponible en', jahr: 'Année', schlagworte: 'Thèmes',
+  redaktion: 'Rédaction',
   zuruecksetzen: 'Tout réinitialiser', keine: 'Aucun sohbat ne correspond à cette recherche.',
   nochNicht: (l) => `Pas encore en ${l}`, angezeigt: (l) => `affiché : ${l}`,
   zurueck: 'Retour aux archives', pdf: 'Télécharger le PDF', video: 'Voir la vidéo', inArbeit: 'en cours',
@@ -89,6 +94,7 @@ const it: Texte = {
   nurTitel: 'Solo titoli', volltext: 'Testo completo', sohbats: (n) => `${n} sohbat`,
   neueste: 'Più recenti', aelteste: 'Meno recenti', relevanz: 'Pertinenza',
   sprecher: 'Oratore', anlass: 'Occasione', ort: 'Luogo', original: 'Lingua originale', uebersetzt: 'Disponibile in', jahr: 'Anno', schlagworte: 'Temi',
+  redaktion: 'Redazione',
   zuruecksetzen: 'Azzera tutto', keine: 'Nessun sohbat corrisponde a questa ricerca.',
   nochNicht: (l) => `Non ancora in ${l}`, angezeigt: (l) => `mostrato: ${l}`,
   zurueck: "Torna all'archivio", pdf: 'Scarica il PDF', video: 'Guarda il video', inArbeit: 'in lavorazione',
@@ -105,6 +111,7 @@ const es: Texte = {
   nurTitel: 'Solo títulos', volltext: 'Texto completo', sohbats: (n) => `${n} ${n === 1 ? 'sohbat' : 'sohbats'}`,
   neueste: 'Más recientes', aelteste: 'Más antiguos', relevanz: 'Más relevantes',
   sprecher: 'Orador', anlass: 'Ocasión', ort: 'Lugar', original: 'Idioma original', uebersetzt: 'Disponible en', jahr: 'Año', schlagworte: 'Temas',
+  redaktion: 'Redacción',
   zuruecksetzen: 'Restablecer todo', keine: 'Ningún sohbat coincide con esta búsqueda.',
   nochNicht: (l) => `Aún no en ${l}`, angezeigt: (l) => `se muestra: ${l}`,
   zurueck: 'Volver al archivo', pdf: 'Descargar PDF', video: 'Ver el vídeo', inArbeit: 'en preparación',
@@ -121,6 +128,7 @@ const ar: Texte = {
   nurTitel: 'العناوين فقط', volltext: 'النص الكامل', sohbats: (n) => `${n} ${n === 1 ? 'صحبة' : n === 2 ? 'صحبتان' : n <= 10 ? 'صحبات' : 'صحبة'}`,
   neueste: 'الأحدث أولاً', aelteste: 'الأقدم أولاً', relevanz: 'الأكثر صلة',
   sprecher: 'المتحدث', anlass: 'المناسبة', ort: 'المكان', original: 'اللغة الأصلية', uebersetzt: 'متوفر باللغة', jahr: 'السنة', schlagworte: 'المواضيع',
+  redaktion: 'هيئة التحرير',
   zuruecksetzen: 'إعادة ضبط الكل', keine: 'لا توجد صحبة تطابق هذا البحث.',
   nochNicht: (l) => `غير متوفر بعد باللغة ${l}`, angezeigt: (l) => `المعروض: ${l}`,
   zurueck: 'العودة إلى الأرشيف', pdf: 'تحميل PDF', video: 'مشاهدة الفيديو', inArbeit: 'قيد الإعداد',

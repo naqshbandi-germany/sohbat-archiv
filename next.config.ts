@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
     '/redaktion/**': ['./vorlage/**/*', './node_modules/@sparticuz/chromium/bin/**/*'],
   },
   async redirects() {
-    return [{ source: '/', destination: '/de', permanent: false }]
+    return [
+      { source: '/', destination: '/de', permanent: false },
+      { source: '/admin', destination: '/redaktion', permanent: false },
+    ]
   },
 }
 

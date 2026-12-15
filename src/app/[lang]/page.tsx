@@ -98,9 +98,9 @@ export default async function Archiv({ params, searchParams }: PageProps<'/[lang
 
   return (
     <>
-      <div className="top hero-band">
+      <div className="top hero-band" data-suchband>
         <div className="hero">
-          <h1>{t.titel}</h1>
+          <h1 data-hero-titel>{t.titel}</h1>
           <Suspense><Suchfeld platzhalter={t.suche} volltext={t.volltext} nurTitel={t.nurTitel} /></Suspense>
         </div>
       </div>

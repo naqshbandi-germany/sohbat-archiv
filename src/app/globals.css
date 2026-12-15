@@ -326,3 +326,20 @@ textarea:lang(ar),input:lang(ar){font-family:var(--f-naskh),var(--ui),sans-serif
 select.zuteil{width:100%;max-width:230px;font:inherit;font-size:14px;padding:6px 28px 6px 10px;min-height:36px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);color:var(--ink);text-overflow:ellipsis}
 .offen-tab td:first-child small{display:block;margin-top:3px}
 @media (prefers-color-scheme:dark){.btn[data-fertig]{background:#1c3a28;color:#a8e0b8;border-color:#2f6b45}}
+
+/* Fester Kopf (components/kopf-fix.tsx): Leiste oben fest, Suchband klebt darunter, Titel gleitet weg */
+.kopf{position:sticky;top:0;z-index:30}
+.kopf .bar{transition:padding .2s}
+.kompakt .kopf .bar{padding:8px 0}
+.kompakt .kopf .brand{font-size:19px}
+.kompakt .kopf .brand svg{width:24px;height:24px}
+.kompakt .kopf .ls a{padding:7px 9px}
+[data-suchband]{position:sticky;top:calc(var(--kopf,64px) - var(--titel,0px));z-index:29}
+.kompakt [data-suchband] .hero{padding-bottom:12px}
+.kompakt .sf input,.kompakt .sf select{min-height:42px;font-size:16px}
+html{scroll-padding-top:calc(var(--oben,0px) + 16px)}
+/* Filter links laufen mit und bleiben unter dem Kopf stehen; zu lange Listen scrollen für sich */
+.f-gross{position:sticky;top:calc(var(--oben,0px) + 20px);align-self:start;max-height:calc(100vh - var(--oben,0px) - 40px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:6px;scrollbar-width:thin}
+.fuss{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 32px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;color:var(--mut);font-size:14px}
+.fuss a{color:var(--mut)}
+@media(max-width:900px){.kompakt .kopf .ls{display:none}}
