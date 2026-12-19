@@ -45,9 +45,25 @@ export function anzeigeSprache(e: Pick<Eintrag, 'titel' | 'originalsprachen'>, l
   return o ?? Object.keys(e.titel)[0]
 }
 
-// Suchbegriffe für to_tsquery: nur Buchstaben/Ziffern, jedes Wort auch als Wortanfang
+// Schreibvarianten religiöser Fachbegriffe, die in der Suche als dasselbe Wort gelten.
+// WICHTIG: Dieselbe Liste steht in der Datenbankfunktion suche_normal
+// (prisma/migrations/20261219100000_suche_schreibweisen) – beide immer zusammen ändern.
+// Quran: Qur'an/Qur’an/Qurʾān/Quran/Qoran/Koran/Coran/Corán/Corano/Kur'an, auch als Wortanfang
+// (Qur'anic, Koranvers, coranique, Kur'an'ı); „Kuran“ ohne Apostroph nur als ganzes Wort.
+const V = '(?<![\\p{L}\\p{N}_])', N = '(?![\\p{L}\\p{N}_])', A = '[aâāá]'
+const SCHREIBWEISEN: [RegExp, string][] = [
+  [new RegExp(`${V}(?:[qk]ur['’‘ʿʾ\u0060´]${A}n|q[uo]r${A}n|kor${A}n|cor[aá]no${N}|cor[aá]n|kur${A}n${N})`, 'giu'), 'Quran'],
+]
+
+/** Vereinheitlicht Schreibvarianten (wie suche_normal in der Datenbank). */
+export function sucheNormal(text: string): string {
+  return SCHREIBWEISEN.reduce((t, [muster, ersatz]) => t.replace(muster, ersatz), text.normalize('NFC'))
+}
+
+// Suchbegriffe für to_tsquery: nur Buchstaben/Ziffern, jedes Wort auch als Wortanfang.
+// Schreibweisen werden vor dem Zerlegen vereinheitlicht, damit „Qur'an“ ein Wort bleibt.
 export function suchAnfrage(q: string): string | null {
-  const woerter = q.normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 8)
+  const woerter = sucheNormal(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 8)
   return woerter.length ? woerter.map((w) => `${w}:*`).join(' & ') : null
 }
 
@@ -63,16 +79,16 @@ export async function volltextSuche(q: string, nurTitel: boolean): Promise<Treff
   if (nurTitel) {
     return prisma.$queryRaw<Treffer[]>`
       SELECT f."sohbatNummer" AS nummer, f.sprache,
-             ts_rank(to_tsvector(public.suche_konfig(f.sprache), f.titel), to_tsquery(public.suche_konfig(f.sprache), ${anfrage}))::float AS rang,
+             ts_rank(to_tsvector(public.suche_konfig(f.sprache), public.suche_normal(f.titel)), to_tsquery(public.suche_konfig(f.sprache), ${anfrage}))::float AS rang,
              NULL::text AS ausschnitt
       FROM public."Fassung" f
       WHERE f.status = 'FREIGEGEBEN'
-        AND to_tsvector(public.suche_konfig(f.sprache), f.titel) @@ to_tsquery(public.suche_konfig(f.sprache), ${anfrage})`
+        AND to_tsvector(public.suche_konfig(f.sprache), public.suche_normal(f.titel)) @@ to_tsquery(public.suche_konfig(f.sprache), ${anfrage})`
   }
   return prisma.$queryRaw<Treffer[]>`
     SELECT f."sohbatNummer" AS nummer, f.sprache,
            ts_rank(f.suchtext, q)::float AS rang,
-           ts_headline(public.suche_konfig(f.sprache), regexp_replace(f.text, '[#>*_]', '', 'g'), q, ${optionen}) AS ausschnitt
+           ts_headline(public.suche_konfig(f.sprache), public.suche_normal(regexp_replace(f.text, '[#>*_]', '', 'g')), q, ${optionen}) AS ausschnitt
     FROM public."Fassung" f, LATERAL to_tsquery(public.suche_konfig(f.sprache), ${anfrage}) q
     WHERE f.status = 'FREIGEGEBEN' AND f.suchtext @@ q`
 }
