@@ -50,9 +50,12 @@ export function anzeigeSprache(e: Pick<Eintrag, 'titel' | 'originalsprachen'>, l
 // (prisma/migrations/20261219100000_suche_schreibweisen) – beide immer zusammen ändern.
 // Quran: Qur'an/Qur’an/Qurʾān/Quran/Qoran/Koran/Coran/Corán/Corano/Kur'an, auch als Wortanfang
 // (Qur'anic, Koranvers, coranique, Kur'an'ı); „Kuran“ ohne Apostroph nur als ganzes Wort.
+// Mawlana: Maulana/Mawlana/Mevlana; Mawlid: Maulid/Mawlid/Mevlid, jeweils auch als Wortanfang.
 const V = '(?<![\\p{L}\\p{N}_])', N = '(?![\\p{L}\\p{N}_])', A = '[aâāá]'
 const SCHREIBWEISEN: [RegExp, string][] = [
   [new RegExp(`${V}(?:[qk]ur['’‘ʿʾ\u0060´]${A}n|q[uo]r${A}n|kor${A}n|cor[aá]no${N}|cor[aá]n|kur${A}n${N})`, 'giu'), 'Quran'],
+  [new RegExp(`${V}(?:mau|maw|mev)lana`, 'giu'), 'Mawlana'],
+  [new RegExp(`${V}(?:mau|maw|mev)lid`, 'giu'), 'Mawlid'],
 ]
 
 /** Vereinheitlicht Schreibvarianten (wie suche_normal in der Datenbank). */

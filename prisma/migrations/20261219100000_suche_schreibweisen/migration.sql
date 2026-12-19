@@ -12,14 +12,17 @@
 -- jeweils auch als Wortanfang (Qur'anic, Koranvers, coranique, Kur'an'ı). „Kuran“ ohne Apostroph
 -- nur als ganzes Wort (sonst träfe es z. B. „Kuranstalt“); türkische Endungen stehen nach Apostroph.
 -- Apostrophe werden bewusst NICHT allgemein entfernt (l'homme, Kur'an'ı usw. bleiben).
+-- Mawlana: Maulana / Mawlana / Mevlana; Mawlid: Maulid / Mawlid / Mevlid – jeweils auch als Wortanfang.
 CREATE OR REPLACE FUNCTION suche_normal(t text) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT regexp_replace(
+  SELECT regexp_replace(regexp_replace(regexp_replace(
     t,
     $re$\m(?:[qkQK][uU][rR]['’‘ʿʾ`´][aâāáAÂĀÁ][nN]|[qQ][uoUO][rR][aâāáAÂĀÁ][nN]|[kK][oO][rR][aâāáAÂĀÁ][nN]|[cC][oO][rR][aáAÁ][nN][oO]\M|[cC][oO][rR][aáAÁ][nN]|[kK][uU][rR][aâāáAÂĀÁ][nN]\M)$re$,
     'Quran',
     'g'
-  )
+  ),
+    $re$\m(?:mau|maw|mev)lana$re$, 'Mawlana', 'gi'),
+    $re$\m(?:mau|maw|mev)lid$re$, 'Mawlid', 'gi')
 $$;
 
 -- Generierte Spalten lassen sich nicht ändern: Spalte (mit Index) löschen und neu anlegen.
