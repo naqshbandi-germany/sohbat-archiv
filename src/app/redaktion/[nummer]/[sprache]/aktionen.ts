@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { anmeldungNoetig } from '@/lib/auth'
+import { aktuellerBenutzer, anmeldungNoetig } from '@/lib/auth'
 import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { mailFreigegeben, mailVorgelegt, mailZurueckgegeben } from '@/lib/mail'
 import { pdfErzeugen } from '@/lib/pdf'
@@ -71,7 +71,12 @@ export type Zwischenergebnis = { ok: true; am: string | null } | { ok: false; fe
  * Entspricht der Text wieder der gespeicherten Fassung, wird der Zwischenstand geleert (am = null).
  */
 export async function zwischenspeichern(fassungId: string, stand: string, titel: string, text: string): Promise<Zwischenergebnis> {
-  const { b, f } = await fassungMitRecht(fassungId)
+  // nicht wie fassungMitRecht zur Anmeldung umleiten: die Sicherung läuft von selbst, die Seite soll stehen bleiben
+  const b = await aktuellerBenutzer()
+  if (!b) return { ok: false, fehler: 'Du bist abgemeldet. Bitte deine Änderungen kopieren und dich in einem neuen Tab wieder anmelden.' }
+  const f = await prisma.fassung.findUnique({ where: { id: fassungId } })
+  if (!f) return { ok: false, fehler: 'Fassung nicht gefunden.' }
+  if (!darfBearbeiten(b, f.sprache)) return { ok: false, fehler: 'Keine Berechtigung für diese Sprache.' }
   const korrektur = f.status === 'FREIGEGEBEN'
   if (korrektur && f.korrekturText == null) return { ok: false, fehler: 'Diese Fassung ist freigegeben. Zum Ändern zuerst „Korrektur beginnen“.' }
   if (f.aktualisiertAm.toISOString() !== stand) {

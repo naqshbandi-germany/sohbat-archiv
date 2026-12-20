@@ -81,6 +81,8 @@ const Absatz = Paragraph.extend({
 // fett und kursiv schließen sich aus (die Auszeichnung kennt keine Verschachtelung); keine Markdown-Eingaberegeln
 const Kursiv = Italic.extend({ excludes: 'bold', addInputRules: () => [], addPasteRules: () => [] })
 const Fett = Bold.extend({ excludes: 'italic', addInputRules: () => [], addPasteRules: () => [], addKeyboardShortcuts: () => ({}) })
+/** Schema des Absatz-Editors (auch für Tests) */
+export const SCHEMA_ERWEITERUNGEN = [EinAbsatz, Absatz, Text, Kursiv, Fett, Begriff]
 
 // ---------- Text des Absatzes mit Positionen (Begriffe zählen mit ihrem Text) ----------
 
@@ -170,7 +172,7 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
   }
 
   const extensions = useMemo(() => [
-    EinAbsatz, Absatz, Text, Kursiv, Fett, Begriff,
+    ...SCHEMA_ERWEITERUNGEN,
     Extension.create({
       name: 'steuerung',
       addKeyboardShortcuts() {
@@ -230,24 +232,17 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
     editorProps: {
       attributes: { class: 'abs-tt', spellcheck: 'true' },
       handleTextInput(view, from, to, text) {
-        // Autokorrektur am Wortende
-        if (from !== to || !WORTENDE.test(text) || IM_WORT.test(text)) return false
-        const k = textKarte(view.state.doc.firstChild!, 1, from)
-        const r = g.korrekturAmEnde(k.text)
-        if (!r) return false
-        const b = bereich(k, r.start, r.ende)
-        if (!b) return false
-        const typ = view.state.schema.nodes.begriff
-        const da = view.state.doc.nodeAt(b.von)
-        if (da?.type === typ && b.bis === b.von + 1 && da.attrs.id === r.eintrag.id) return false
-        let marks = b.marks
-        const kursiv = view.state.schema.marks.italic
-        if (r.eintrag.kursiv && !kursiv.isInSet(marks) && !marks.some((m) => m.type.name === 'bold') && ctx.current.api.ersteNennung(r.eintrag.id, ctx.current.index)) marks = kursiv.create().addToSet(marks)
-        const tr = view.state.tr.replaceWith(b.von, b.bis, typ.create({ id: r.eintrag.id, text: r.begriff }, null, marks))
-        tr.insertText(text, tr.mapping.map(from))
-        view.dispatch(tr.setMeta('korrektur', 'neu'))
-        if (!r.still) setKorr({ pos: b.von, getippt: k.text.slice(r.start, r.ende), begriff: r.begriff, marks: b.marks, sauber: true })
-        return true
+        // Autokorrektur am Wortende. Mehrere Zeichen auf einmal (Autovervollständigung, Diktat):
+        // erst den Rest einfügen, dann das letzte Zeichen wie getippt behandeln.
+        const letztes = text.slice(-1)
+        if (!WORTENDE.test(letztes) || IM_WORT.test(letztes)) return false
+        if (text.length > 1) {
+          view.dispatch(view.state.tr.insertText(text.slice(0, -1), from, to))
+          const pos = view.state.selection.from
+          if (!korrigieren(view, pos, letztes)) view.dispatch(view.state.tr.insertText(letztes, pos, pos))
+          return true
+        }
+        return from === to && korrigieren(view, from, text)
       },
       handleClickOn(view, _pos, node, nodePos) {
         if (node.type.name !== 'begriff') return false
@@ -302,6 +297,26 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
     },
   }, [])
 
+  /** ersetzt das Wort vor `from` durch den Begriff und fügt das Wortende-Zeichen an; false: nichts zu tun */
+  function korrigieren(view: EditorView, from: number, zeichen: string) {
+    const k = textKarte(view.state.doc.firstChild!, 1, from)
+    const r = g.korrekturAmEnde(k.text)
+    if (!r) return false
+    const b = bereich(k, r.start, r.ende)
+    if (!b) return false
+    const typ = view.state.schema.nodes.begriff
+    const da = view.state.doc.nodeAt(b.von)
+    if (da?.type === typ && b.bis === b.von + 1 && da.attrs.id === r.eintrag.id) return false
+    let marks = b.marks
+    const kursiv = view.state.schema.marks.italic
+    if (r.eintrag.kursiv && !kursiv.isInSet(marks) && !marks.some((m) => m.type.name === 'bold') && ctx.current.api.ersteNennung(r.eintrag.id, ctx.current.index)) marks = kursiv.create().addToSet(marks)
+    const tr = view.state.tr.replaceWith(b.von, b.bis, typ.create({ id: r.eintrag.id, text: r.begriff }, null, marks))
+    tr.insertText(zeichen, tr.mapping.map(from))
+    view.dispatch(tr.setMeta('korrektur', 'neu'))
+    if (!r.still) setKorr({ pos: b.von, getippt: k.text.slice(r.start, r.ende), begriff: r.begriff, marks: b.marks, sauber: true })
+    return true
+  }
+
   function melden(ed: Editor) {
     ctx.current.api.zustand(ctx.current.index, { kursiv: ed.isActive('italic'), zitat: istZitat(String(ed.state.doc.firstChild?.attrs.praefix ?? '')) })
   }
@@ -327,9 +342,15 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
 
   // Fokus auf Anforderung (nach Teilen, Verbinden, Pfeiltasten)
   useEffect(() => {
-    if (!editor || !p.fokus || p.fokus.i !== p.index) return
-    const ende = editor.state.doc.content.size - 1
-    editor.commands.focus(p.fokus.pos === 'start' ? 1 : p.fokus.pos === 'ende' ? ende : Math.min(p.fokus.pos, ende))
+    const f = p.fokus
+    if (!editor || !f || f.i !== p.index) return
+    // erst nach dem Einhängen der Ansicht (neue Zeilen entstehen einen Moment später)
+    const t = setTimeout(() => {
+      if (editor.isDestroyed) return
+      const ende = editor.state.doc.content.size - 1
+      editor.commands.focus(f.pos === 'start' ? 1 : f.pos === 'ende' ? ende : Math.min(f.pos, ende))
+    }, 0)
+    return () => clearTimeout(t)
   }, [editor, p.fokus, p.index])
 
   // Hinweis zur Autokorrektur nach 4 s ausblenden
@@ -378,7 +399,7 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
         </div>
       )}
       {popup && eintrag && (
-        <div className="gb-pop" style={{ left: Math.max(0, popup.x), right: 'auto', top: popup.y }} role="dialog" aria-label="Glossar">
+        <div className="gb-pop" style={{ left: Math.max(0, popup.x), right: 'auto', top: popup.y }} role="dialog" aria-label="Glossar" onMouseDown={(e) => e.preventDefault()}>
           <GlossarAngabe e={eintrag} sprache={p.sprache} />
           {p.bearbeitbar && <button type="button" className="btn g klein" onClick={() => entfernen(popup)}>Entfernen</button>}
         </div>

@@ -46,7 +46,7 @@ export function beschreiben(a: Stand, b: Stand): string {
     while (i < a.absaetze.length && i < b.absaetze.length && a.absaetze[i] === b.absaetze[i]) i++
     const diff = b.absaetze.length - a.absaetze.length
     if (diff > 0) teile.push(diff === 1 ? `Absatz ${i + 1} geteilt` : `${diff} Absätze ab ${i + 1} eingefügt`)
-    else teile.push(diff === -1 ? `Absätze ${i}/${i + 1} verbunden` : `${-diff} Absätze ab ${i + 1} entfernt`)
+    else teile.push(diff === -1 ? `Absätze ${i + 1}/${i + 2} verbunden` : `${-diff} Absätze ab ${i + 1} entfernt`)
   }
   return teile.join(' · ') || 'Änderung'
 }
