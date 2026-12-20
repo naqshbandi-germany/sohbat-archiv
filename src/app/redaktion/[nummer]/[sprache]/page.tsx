@@ -33,6 +33,7 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
           versionen: { orderBy: { erstelltAm: 'desc' }, take: 12, select: { id: true, erstelltAm: true, notiz: true, autor: { select: { name: true } } } },
           freigegebenVon: { select: { name: true } },
           zugeteiltAn: { select: { id: true, name: true } },
+          zwischenVon: { select: { name: true } },
         },
       },
     },
@@ -50,6 +51,10 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
     ? (f.pdfMerkmal === pdfMerkmal(f.titel, f.text) ? 'aktuell' : 'veraltet')
     : neuestesPdf ? 'hochgeladen' : 'keins'
   const korrektur = f.status === 'FREIGEGEBEN' && f.korrekturText != null
+  // automatisch gesicherter Zwischenstand: nur wenn bearbeitbar und neuer als die gespeicherte Fassung
+  const zwischenstand = f.zwischenText != null && f.zwischenAm && f.zwischenAm > f.aktualisiertAm && darfBearbeiten(b, sprache) && (f.status !== 'FREIGEGEBEN' || korrektur)
+    ? { titel: f.zwischenTitel ?? f.titel, absaetze: absaetze(f.zwischenText), am: f.zwischenAm.toISOString(), von: f.zwischenVon?.name ?? null, eigen: f.zwischenVonId === b.id }
+    : null
 
   return (
     <main className="breit">
@@ -87,6 +92,7 @@ export default async function Bearbeiten({ params }: PageProps<'/redaktion/[numm
         freigabe={f.freigegebenAm ? `${f.freigegebenVon?.name ?? 'Import'}, ${f.freigegebenAm.toLocaleDateString('de-DE')}` : null}
         andere={s.fassungen.filter((x) => x.sprache !== sprache).map((x) => ({ sprache: x.sprache, status: x.status }))}
         nummer={s.nummer}
+        zwischenstand={zwischenstand}
       />
     </main>
   )
