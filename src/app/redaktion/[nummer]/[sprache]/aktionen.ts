@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { anmeldungNoetig } from '@/lib/auth'
+import { aktuellerBenutzer, anmeldungNoetig } from '@/lib/auth'
 import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { mailFreigegeben, mailVorgelegt, mailZurueckgegeben } from '@/lib/mail'
 import { pdfErzeugen } from '@/lib/pdf'
@@ -17,6 +17,9 @@ async function fassungMitRecht(fassungId: string, recht: 'bearbeiten' | 'freigeb
   if (!darf) throw new Error(recht === 'freigeben' ? 'Freigeben darf nur die Chefredaktion dieser Sprache.' : 'Keine Berechtigung für diese Sprache')
   return { b, f }
 }
+
+/** leert den automatisch gesicherten Zwischenstand (nach Speichern, Freigabe, Korrektur) */
+const OHNE_ZWISCHENSTAND = { zwischenTitel: null, zwischenText: null, zwischenAm: null, zwischenVonId: null }
 
 function neuLaden(nummer: string, sprache: string) {
   revalidatePath(`/redaktion/${nummer}/${sprache}`)
@@ -38,17 +41,58 @@ export async function speichern(fassungId: string, stand: string, titel: string,
   titel = titel.trim()
   text = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   if (!titel || !text) return { ok: false, fehler: 'Titel und Text dürfen nicht leer sein.' }
-  if (korrektur ? titel === f.korrekturTitel && text === f.korrekturText : titel === f.titel && text === f.text) return { ok: true, stand }
+  if (korrektur ? titel === f.korrekturTitel && text === f.korrekturText : titel === f.titel && text === f.text) {
+    if (f.zwischenAm) await zwischenstandLeeren(f.id, f.aktualisiertAm)
+    return { ok: true, stand }
+  }
   const [neu] = await prisma.$transaction([
     prisma.fassung.update({
       where: { id: fassungId },
       // in der Korrektur nur die Arbeitskopie; die Website zeigt weiter die freigegebene Ausgabe
-      data: korrektur ? { korrekturTitel: titel, korrekturText: text } : { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' }) },
+      data: { ...OHNE_ZWISCHENSTAND, ...(korrektur ? { korrekturTitel: titel, korrekturText: text } : { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' as const }) }) },
     }),
     prisma.fassungVersion.create({ data: { fassungId, titel, text, autorId: b.id } }),
   ])
   neuLaden(f.sohbatNummer, f.sprache)
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
+}
+
+/** Zwischenstand leeren, ohne aktualisiertAm (den „stand“ der offenen Editoren) zu verändern */
+async function zwischenstandLeeren(fassungId: string, aktualisiertAm: Date) {
+  await prisma.fassung.updateMany({ where: { id: fassungId, aktualisiertAm }, data: { ...OHNE_ZWISCHENSTAND, aktualisiertAm } })
+}
+
+export type Zwischenergebnis = { ok: true; am: string | null } | { ok: false; fehler: string }
+
+/**
+ * Sichert den Stand des Editors automatisch als Zwischenstand: keine Version im Verlauf, kein Statuswechsel,
+ * aktualisiertAm bleibt (sonst schlüge das nächste „Speichern“ wegen des geänderten Stands fehl).
+ * Gleiche Rechte und dieselbe Prüfung auf fremde Änderungen wie beim Speichern.
+ * Entspricht der Text wieder der gespeicherten Fassung, wird der Zwischenstand geleert (am = null).
+ */
+export async function zwischenspeichern(fassungId: string, stand: string, titel: string, text: string): Promise<Zwischenergebnis> {
+  // nicht wie fassungMitRecht zur Anmeldung umleiten: die Sicherung läuft von selbst, die Seite soll stehen bleiben
+  const b = await aktuellerBenutzer()
+  if (!b) return { ok: false, fehler: 'Du bist abgemeldet. Bitte deine Änderungen kopieren und dich in einem neuen Tab wieder anmelden.' }
+  const f = await prisma.fassung.findUnique({ where: { id: fassungId } })
+  if (!f) return { ok: false, fehler: 'Fassung nicht gefunden.' }
+  if (!darfBearbeiten(b, f.sprache)) return { ok: false, fehler: 'Keine Berechtigung für diese Sprache.' }
+  const korrektur = f.status === 'FREIGEGEBEN'
+  if (korrektur && f.korrekturText == null) return { ok: false, fehler: 'Diese Fassung ist freigegeben. Zum Ändern zuerst „Korrektur beginnen“.' }
+  if (f.aktualisiertAm.toISOString() !== stand) {
+    const letzte = await prisma.fassungVersion.findFirst({ where: { fassungId }, orderBy: { erstelltAm: 'desc' }, include: { autor: true } })
+    return { ok: false, fehler: `Inzwischen hat ${letzte?.autor?.name ?? 'jemand'} diese Fassung gespeichert. Bitte deine Änderungen kopieren und die Seite neu laden.` }
+  }
+  titel = titel.trim()
+  text = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  const wieGespeichert = korrektur ? titel === f.korrekturTitel && text === f.korrekturText : titel === f.titel && text === f.text
+  const am = wieGespeichert ? null : new Date()
+  const r = await prisma.fassung.updateMany({
+    where: { id: fassungId, aktualisiertAm: f.aktualisiertAm },
+    data: am ? { zwischenTitel: titel, zwischenText: text, zwischenAm: am, zwischenVonId: b.id, aktualisiertAm: f.aktualisiertAm } : { ...OHNE_ZWISCHENSTAND, aktualisiertAm: f.aktualisiertAm },
+  })
+  if (!r.count) return { ok: false, fehler: 'Inzwischen hat jemand diese Fassung gespeichert. Bitte deine Änderungen kopieren und die Seite neu laden.' }
+  return { ok: true, am: am?.toISOString() ?? null }
 }
 
 /** Übersetzer meldet die Fassung fertig; die Chefredaktion sieht sie dann unter „Wartet auf deine Freigabe“. */
@@ -87,7 +131,7 @@ export async function freigeben(fassungId: string, stand: string): Promise<Ergeb
     prisma.fassung.update({
       where: { id: fassungId },
       data: {
-        status: 'FREIGEGEBEN', freigegebenAm: new Date(), freigegebenVonId: b.id, vorgelegtAm: null, ausgabe,
+        status: 'FREIGEGEBEN', freigegebenAm: new Date(), freigegebenVonId: b.id, vorgelegtAm: null, ausgabe, ...OHNE_ZWISCHENSTAND,
         ...(korrektur && { titel: f.korrekturTitel!, text: f.korrekturText!, korrekturTitel: null, korrekturText: null, korrekturStatus: null }),
       },
     }),
@@ -142,7 +186,7 @@ export async function korrekturBeginnen(fassungId: string): Promise<Ergebnis> {
   if (f.korrekturText != null) return { ok: true, stand: f.aktualisiertAm.toISOString() }
   const neu = await prisma.fassung.update({
     where: { id: fassungId },
-    data: { korrekturTitel: f.titel, korrekturText: f.text, korrekturStatus: 'IN_PRUEFUNG' },
+    data: { korrekturTitel: f.titel, korrekturText: f.text, korrekturStatus: 'IN_PRUEFUNG', ...OHNE_ZWISCHENSTAND },
   })
   neuLaden(f.sohbatNummer, f.sprache)
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
@@ -153,7 +197,7 @@ export async function korrekturVerwerfen(fassungId: string): Promise<Ergebnis> {
   const { f } = await fassungMitRecht(fassungId, 'freigeben')
   const neu = await prisma.fassung.update({
     where: { id: fassungId },
-    data: { korrekturTitel: null, korrekturText: null, korrekturStatus: null, vorgelegtAm: null },
+    data: { korrekturTitel: null, korrekturText: null, korrekturStatus: null, vorgelegtAm: null, ...OHNE_ZWISCHENSTAND },
   })
   neuLaden(f.sohbatNummer, f.sprache)
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }

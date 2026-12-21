@@ -1,0 +1,1140 @@
+[
+ {
+  "id": "sufi",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sufi",
+   "en": "Sufi",
+   "tr": "Sufi",
+   "ar": "صوفي"
+  },
+  "varianten": []
+ },
+ {
+  "id": "tariqa",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Tariqa",
+   "en": "Tariqa",
+   "tr": "tarikat",
+   "ar": "طريقة"
+  },
+  "varianten": [
+   "Tariqat",
+   "Tarikat",
+   "Tariqah",
+   "Tarika"
+  ]
+ },
+ {
+  "id": "akhira",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Akhira",
+   "en": "Akhira",
+   "tr": "ahiret",
+   "ar": "آخرة"
+  },
+  "varianten": [
+   "Akhirah",
+   "Achira"
+  ]
+ },
+ {
+  "id": "dunya",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Dunya",
+   "en": "dunya",
+   "tr": "dünya",
+   "ar": "دنيا"
+  },
+  "varianten": [
+   "Dunja"
+  ]
+ },
+ {
+  "id": "nafs",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Nafs",
+   "en": "nafs",
+   "tr": "nefis",
+   "ar": "نفس"
+  },
+  "varianten": []
+ },
+ {
+  "id": "muslim",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Muslim",
+   "en": "Muslim",
+   "tr": "Müslüman",
+   "ar": "مسلم"
+  },
+  "varianten": []
+ },
+ {
+  "id": "islam",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Islam",
+   "en": "Islam",
+   "tr": "İslam",
+   "ar": "إسلام"
+  },
+  "varianten": []
+ },
+ {
+  "id": "hawa",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Hawa",
+   "en": "hawa",
+   "tr": "heva",
+   "ar": "هوى"
+  },
+  "varianten": []
+ },
+ {
+  "id": "shaytan",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Shaytan",
+   "en": "Shaytan",
+   "tr": "şeytan",
+   "ar": "شيطان"
+  },
+  "varianten": [
+   "Schaitan",
+   "Shaitan",
+   "Sheitan",
+   "Shaitaan"
+  ]
+ },
+ {
+  "id": "sheikh",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sheikh",
+   "en": "Sheikh",
+   "tr": "Şeyh",
+   "ar": "شيخ"
+  },
+  "varianten": [
+   "Scheich",
+   "Scheikh",
+   "Shaykh",
+   "Shaikh",
+   "Cheikh",
+   "Sceicco",
+   "Jeque"
+  ]
+ },
+ {
+  "id": "murshid",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Murshid",
+   "en": "Murshid",
+   "tr": "mürşit",
+   "ar": "مرشد"
+  },
+  "varianten": []
+ },
+ {
+  "id": "murid",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Murid",
+   "en": "murid",
+   "tr": "mürit",
+   "ar": "مريد"
+  },
+  "varianten": []
+ },
+ {
+  "id": "sunnah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sunnah",
+   "en": "Sunnah",
+   "tr": "sünnet",
+   "ar": "سنة"
+  },
+  "varianten": [
+   "Sunna",
+   "Sunnat"
+  ]
+ },
+ {
+  "id": "quran",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Quran",
+   "en": "Quran",
+   "tr": "Kur'an",
+   "ar": "قرآن"
+  },
+  "varianten": [
+   "Koran",
+   "Qur'an",
+   "Qur’an",
+   "Qoran",
+   "Coran",
+   "Corano",
+   "Corán",
+   "Kuran"
+  ]
+ },
+ {
+  "id": "dhikr",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Dhikr",
+   "en": "Dhikr",
+   "tr": "zikir",
+   "ar": "ذكر"
+  },
+  "varianten": [
+   "Zikr",
+   "Dikr",
+   "Thikr",
+   "Zikir"
+  ]
+ },
+ {
+  "id": "dhikrullah",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Dhikrullah",
+   "en": "Dhikrullah",
+   "tr": "zikrullah",
+   "ar": "ذكر الله"
+  },
+  "varianten": [
+   "Zikrullah"
+  ]
+ },
+ {
+  "id": "mawlana",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Mawlana",
+   "en": "Mawlana",
+   "tr": "Mevlana",
+   "ar": "مولانا"
+  },
+  "varianten": [
+   "Maulana"
+  ]
+ },
+ {
+  "id": "hadith",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Hadith",
+   "en": "hadith",
+   "tr": "hadis",
+   "ar": "حديث"
+  },
+  "varianten": [
+   "Hadis"
+  ]
+ },
+ {
+  "id": "tasbih",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Tasbih",
+   "en": "tasbih",
+   "tr": "tesbih",
+   "ar": "تسبيح"
+  },
+  "varianten": [
+   "Tesbih"
+  ]
+ },
+ {
+  "id": "mumin",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Mumin",
+   "en": "Mumin",
+   "tr": "mümin",
+   "ar": "مؤمن"
+  },
+  "varianten": [
+   "Mu'min",
+   "Mu’min"
+  ]
+ },
+ {
+  "id": "shirk",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Shirk",
+   "en": "shirk",
+   "tr": "şirk",
+   "ar": "شرك"
+  },
+  "varianten": [
+   "Schirk"
+  ]
+ },
+ {
+  "id": "halal",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Halal",
+   "en": "halal",
+   "tr": "helal",
+   "ar": "حلال"
+  },
+  "varianten": []
+ },
+ {
+  "id": "haram",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Haram",
+   "en": "haram",
+   "tr": "haram",
+   "ar": "حرام"
+  },
+  "varianten": []
+ },
+ {
+  "id": "zakat",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Zakat",
+   "en": "zakat",
+   "tr": "zekât",
+   "ar": "زكاة"
+  },
+  "varianten": [
+   "Zakah"
+  ]
+ },
+ {
+  "id": "hajj",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Hajj",
+   "en": "Hajj",
+   "tr": "hac",
+   "ar": "حج"
+  },
+  "varianten": [
+   "Hadsch",
+   "Hadj"
+  ]
+ },
+ {
+  "id": "kaaba",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Kaaba",
+   "en": "Kaaba",
+   "tr": "Kâbe",
+   "ar": "كعبة"
+  },
+  "varianten": [
+   "Ka'ba",
+   "Ka’ba",
+   "Kaabah"
+  ]
+ },
+ {
+  "id": "ramadan",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Ramadan",
+   "en": "Ramadan",
+   "tr": "Ramazan",
+   "ar": "رمضان"
+  },
+  "varianten": [
+   "Ramadhan"
+  ]
+ },
+ {
+  "id": "adab",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Adab",
+   "en": "adab",
+   "tr": "edep",
+   "ar": "أدب"
+  },
+  "varianten": []
+ },
+ {
+  "id": "baraka",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Baraka",
+   "en": "baraka",
+   "tr": "bereket",
+   "ar": "بركة"
+  },
+  "varianten": [
+   "Barakah"
+  ]
+ },
+ {
+  "id": "awliya",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Awliya",
+   "en": "awliya",
+   "tr": "evliya",
+   "ar": "أولياء"
+  },
+  "varianten": [
+   "Auliya"
+  ]
+ },
+ {
+  "id": "wali",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Wali",
+   "en": "wali",
+   "tr": "veli",
+   "ar": "ولي"
+  },
+  "varianten": []
+ },
+ {
+  "id": "salawat",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Salawat",
+   "en": "salawat",
+   "tr": "salavat",
+   "ar": "صلوات"
+  },
+  "varianten": [
+   "Salawaat",
+   "Salavat"
+  ]
+ },
+ {
+  "id": "dua",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Dua",
+   "en": "dua",
+   "tr": "dua",
+   "ar": "دعاء"
+  },
+  "varianten": [
+   "Du'a",
+   "Du’a",
+   "Duaa"
+  ]
+ },
+ {
+  "id": "fatiha",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Fatiha",
+   "en": "Fatiha",
+   "tr": "Fatiha",
+   "ar": "فاتحة"
+  },
+  "varianten": [
+   "Fatihah"
+  ]
+ },
+ {
+  "id": "jannah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Jannah",
+   "en": "Jannah",
+   "tr": "cennet",
+   "ar": "جنة"
+  },
+  "varianten": [
+   "Janna",
+   "Dschanna"
+  ]
+ },
+ {
+  "id": "jahannam",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Jahannam",
+   "en": "Jahannam",
+   "tr": "cehennem",
+   "ar": "جهنم"
+  },
+  "varianten": [
+   "Dschahannam"
+  ]
+ },
+ {
+  "id": "miraj",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Miraj",
+   "en": "Miraj",
+   "tr": "Miraç",
+   "ar": "معراج"
+  },
+  "varianten": [
+   "Mi'raj",
+   "Mi’raj",
+   "Miradsch"
+  ]
+ },
+ {
+  "id": "isra",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Isra",
+   "en": "Isra",
+   "tr": "İsra",
+   "ar": "إسراء"
+  },
+  "varianten": []
+ },
+ {
+  "id": "sharia",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sharia",
+   "en": "Sharia",
+   "tr": "şeriat",
+   "ar": "شريعة"
+  },
+  "varianten": [
+   "Scharia",
+   "Shari'a",
+   "Charia"
+  ]
+ },
+ {
+  "id": "tawhid",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Tawhid",
+   "en": "tawhid",
+   "tr": "tevhid",
+   "ar": "توحيد"
+  },
+  "varianten": [
+   "Tauhid",
+   "Tawheed"
+  ]
+ },
+ {
+  "id": "alhamdulillah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Alhamdulillah",
+   "en": "Alhamdulillah",
+   "tr": "Elhamdülillah",
+   "ar": "الحمد لله"
+  },
+  "varianten": [
+   "Al-hamdu lillah",
+   "Alhamdulilah"
+  ]
+ },
+ {
+  "id": "inshaallah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "inshaAllah",
+   "en": "inshaAllah",
+   "tr": "inşallah",
+   "ar": "إن شاء الله"
+  },
+  "varianten": [
+   "InschaAllah",
+   "Inshallah",
+   "Insha'Allah",
+   "In sha Allah"
+  ]
+ },
+ {
+  "id": "mashaallah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "mashaAllah",
+   "en": "mashaAllah",
+   "tr": "maşallah",
+   "ar": "ما شاء الله"
+  },
+  "varianten": [
+   "MaschaAllah",
+   "Mashallah",
+   "Masha'Allah"
+  ]
+ },
+ {
+  "id": "subhanallah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "subhanAllah",
+   "en": "subhanAllah",
+   "tr": "sübhanallah",
+   "ar": "سبحان الله"
+  },
+  "varianten": [
+   "Subhanallah",
+   "Subhan Allah"
+  ]
+ },
+ {
+  "id": "ashabil-kiram",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ashabil-Kiram",
+   "en": "Ashabil-Kiram",
+   "tr": "Ashab-ı Kiram",
+   "ar": "الأصحاب الكرام"
+  },
+  "varianten": [
+   "Ashab al-Kiram",
+   "Ashabul-Kiram",
+   "Ashab-ul Kiram"
+  ]
+ },
+ {
+  "id": "madad",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Madad",
+   "en": "Madad",
+   "tr": "medet",
+   "ar": "مدد"
+  },
+  "varianten": []
+ },
+ {
+  "id": "sohbat",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sohbat",
+   "en": "sohbat",
+   "tr": "sohbet",
+   "ar": "صحبة"
+  },
+  "varianten": [
+   "Sohbet",
+   "Suhba",
+   "Sohba"
+  ]
+ },
+ {
+  "id": "dervish",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Dervish",
+   "en": "dervish",
+   "tr": "derviş",
+   "ar": "درويش"
+  },
+  "varianten": [
+   "Derwisch"
+  ]
+ },
+ {
+  "id": "nafs-al-ammara-bis-su",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Nafs al-Ammara Bis-Su",
+   "tr": "nefs-i emmare",
+   "ar": "النفس الأمارة بالسوء"
+  },
+  "varianten": [
+   "Nafs al-Ammara"
+  ]
+ },
+ {
+  "id": "rabi-al-awwal",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Rabi al-Awwal",
+   "en": "Rabi al-Awwal",
+   "tr": "Rebiülevvel",
+   "ar": "ربيع الأول"
+  },
+  "varianten": [
+   "Rabi ul-Awwal",
+   "Rabi' al-Awwal"
+  ]
+ },
+ {
+  "id": "qibla",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Qibla",
+   "en": "Qibla",
+   "tr": "kıble",
+   "ar": "قبلة"
+  },
+  "varianten": [
+   "Kibla",
+   "Qiblah"
+  ]
+ },
+ {
+  "id": "nur-muhammadi",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Nur-Muhammadi",
+   "en": "Nur-Muhammadi",
+   "tr": "Nur-u Muhammedi",
+   "ar": "النور المحمدي"
+  },
+  "varianten": [
+   "Nur Muhammadi"
+  ]
+ },
+ {
+  "id": "din",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Din",
+   "en": "din",
+   "tr": "din",
+   "ar": "دين"
+  },
+  "varianten": []
+ },
+ {
+  "id": "nasiha",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Nasiha",
+   "en": "nasiha",
+   "tr": "nasihat",
+   "ar": "نصيحة"
+  },
+  "varianten": [
+   "Nasihah"
+  ]
+ },
+ {
+  "id": "ulama",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ulama",
+   "en": "ulama",
+   "tr": "ulema",
+   "ar": "علماء"
+  },
+  "varianten": [
+   "Ulema"
+  ]
+ },
+ {
+  "id": "sahaba",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sahaba",
+   "en": "sahaba",
+   "tr": "sahabe",
+   "ar": "صحابة"
+  },
+  "varianten": [
+   "Sahabah"
+  ]
+ },
+ {
+  "id": "rahmatallil-alamin",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Rahmatallil-Alamin",
+   "en": "Rahmatallil-Alamin",
+   "tr": "Rahmeten lil-Âlemin",
+   "ar": "رحمة للعالمين"
+  },
+  "varianten": [
+   "Rahmatan lil-Alamin"
+  ]
+ },
+ {
+  "id": "ilmul-yaqin",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ilmul-Yaqin",
+   "en": "Ilmul-Yaqin",
+   "tr": "ilme'l-yakîn",
+   "ar": "علم اليقين"
+  },
+  "varianten": [
+   "Ilm al-Yaqin"
+  ]
+ },
+ {
+  "id": "sadiq",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Sadiq",
+   "en": "sadiq",
+   "tr": "sadık",
+   "ar": "صادق"
+  },
+  "varianten": []
+ },
+ {
+  "id": "jinn",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Jinn",
+   "en": "jinn",
+   "tr": "cin",
+   "ar": "جن"
+  },
+  "varianten": [
+   "Dschinn",
+   "Djinn"
+  ]
+ },
+ {
+  "id": "sura",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sura",
+   "en": "sura",
+   "tr": "sure",
+   "ar": "سورة"
+  },
+  "varianten": [
+   "Surah",
+   "Sourate"
+  ]
+ },
+ {
+  "id": "ismul-azam",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ismul-Azam",
+   "en": "Ismul-Azam",
+   "tr": "İsm-i Azam",
+   "ar": "الاسم الأعظم"
+  },
+  "varianten": [
+   "Ism al-Azam"
+  ]
+ },
+ {
+  "id": "ummah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Ummah",
+   "en": "ummah",
+   "tr": "ümmet",
+   "ar": "أمة"
+  },
+  "varianten": [
+   "Umma"
+  ]
+ },
+ {
+  "id": "rabita",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Rabita",
+   "en": "rabita",
+   "tr": "rabıta",
+   "ar": "رابطة"
+  },
+  "varianten": []
+ },
+ {
+  "id": "rabitatu-sharifa",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Rabitatu Sharifa",
+   "en": "Rabitatu Sharifa",
+   "tr": "Rabıta-i Şerife",
+   "ar": "الرابطة الشريفة"
+  },
+  "varianten": []
+ },
+ {
+  "id": "niyat",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Niyat",
+   "en": "niyat",
+   "tr": "niyet",
+   "ar": "نية"
+  },
+  "varianten": [
+   "Niyya",
+   "Niyyah"
+  ]
+ },
+ {
+  "id": "ummatil-muhammadi",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ummatil-Muhammadi",
+   "en": "Ummatil-Muhammadi",
+   "tr": "Ümmet-i Muhammed",
+   "ar": "الأمة المحمدية"
+  },
+  "varianten": []
+ },
+ {
+  "id": "sajda",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Sajda",
+   "en": "sajda",
+   "tr": "secde",
+   "ar": "سجدة"
+  },
+  "varianten": [
+   "Sadschda",
+   "Sajdah"
+  ]
+ },
+ {
+  "id": "mawlid",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Mawlid",
+   "en": "Mawlid",
+   "tr": "Mevlid",
+   "ar": "مولد"
+  },
+  "varianten": [
+   "Maulid",
+   "Mawlud"
+  ]
+ },
+ {
+  "id": "ghafla",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ghafla",
+   "en": "ghafla",
+   "tr": "gaflet",
+   "ar": "غفلة"
+  },
+  "varianten": [
+   "Ghaflah"
+  ]
+ },
+ {
+  "id": "bidah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Bidah",
+   "en": "bidah",
+   "tr": "bidat",
+   "ar": "بدعة"
+  },
+  "varianten": [
+   "Bid'a",
+   "Bid’a",
+   "Bidat"
+  ]
+ },
+ {
+  "id": "ahl-khwajagan",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ahl Khwajagan",
+   "en": "Ahl Khwajagan",
+   "tr": "Ehl-i Hâcegân",
+   "ar": "أهل الخواجكان"
+  },
+  "varianten": []
+ },
+ {
+  "id": "adab-ya-hu",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Adab Ya Hu",
+   "en": "Adab Ya Hu",
+   "tr": "Edep Ya Hu",
+   "ar": "أدب يا هو"
+  },
+  "varianten": []
+ },
+ {
+  "id": "ibada",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Ibada",
+   "en": "ibada",
+   "tr": "ibadet",
+   "ar": "عبادة"
+  },
+  "varianten": [
+   "Ibadah",
+   "Ibadat"
+  ]
+ },
+ {
+  "id": "shafaat",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Shafa'at",
+   "en": "shafa'at",
+   "tr": "şefaat",
+   "ar": "شفاعة"
+  },
+  "varianten": [
+   "Shafa'a",
+   "Schafa'a"
+  ]
+ },
+ {
+  "id": "yawmul-qiyamah",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Yawmul-Qiyamah",
+   "en": "Yawmul-Qiyamah",
+   "tr": "Kıyamet günü",
+   "ar": "يوم القيامة"
+  },
+  "varianten": [
+   "Yaum al-Qiyama",
+   "Yaumul-Qiyamah",
+   "Yawm al-Qiyamah",
+   "Yaum el-Kiyama",
+   "Yawmul Qiyama"
+  ]
+ },
+ {
+  "id": "iman",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Iman",
+   "en": "Iman",
+   "tr": "iman",
+   "ar": "إيمان"
+  },
+  "varianten": []
+ },
+ {
+  "id": "madrasa",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Madrasa",
+   "en": "madrasa",
+   "tr": "medrese",
+   "ar": "مدرسة"
+  },
+  "varianten": [
+   "Madrasah"
+  ]
+ },
+ {
+  "id": "sirah",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Sirah",
+   "en": "Sirah",
+   "tr": "siyer",
+   "ar": "سيرة"
+  },
+  "varianten": [
+   "Sira",
+   "Seerah"
+  ]
+ },
+ {
+  "id": "hijra",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Hijra",
+   "en": "Hijra",
+   "tr": "hicret",
+   "ar": "هجرة"
+  },
+  "varianten": [
+   "Hidschra",
+   "Hijrah",
+   "Hegira"
+  ]
+ },
+ {
+  "id": "khatm",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Khatm",
+   "en": "Khatm",
+   "tr": "hatim",
+   "ar": "ختم"
+  },
+  "varianten": [
+   "Hatm",
+   "Chatem"
+  ]
+ },
+ {
+  "id": "khatm-khwajagan",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Khatm Khwajagan",
+   "en": "Khatm Khwajagan",
+   "tr": "Hatm-i Hâcegân",
+   "ar": "ختم الخواجكان"
+  },
+  "varianten": [
+   "Khatm-e Khwajagan",
+   "Khatm al-Khwajagan"
+  ]
+ },
+ {
+  "id": "mahdi",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Mahdi",
+   "en": "Mahdi",
+   "tr": "Mehdi",
+   "ar": "مهدي"
+  },
+  "varianten": []
+ },
+ {
+  "id": "sadiqin",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Sadiqin",
+   "en": "sadiqin",
+   "tr": "sadıkın",
+   "ar": "صادقين"
+  },
+  "varianten": []
+ },
+ {
+  "id": "habibullah",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Habibullah",
+   "en": "Habibullah",
+   "tr": "Habibullah",
+   "ar": "حبيب الله"
+  },
+  "varianten": []
+ },
+ {
+  "id": "quraysh",
+  "kursiv": false,
+  "begriffe": {
+   "de": "Quraysh",
+   "en": "Quraysh",
+   "tr": "Kureyş",
+   "ar": "قريش"
+  },
+  "varianten": [
+   "Quraisch",
+   "Quraish"
+  ]
+ }
+]

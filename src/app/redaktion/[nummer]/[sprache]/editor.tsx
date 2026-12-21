@@ -2,11 +2,16 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent as ReactMouseEvent } from 'react'
+import type { Editor as TiptapEditor } from '@tiptap/react'
 import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { richtung } from '@/lib/i18n'
-import { freigeben, kommentarErledigt, kommentarNeu, korrekturBeginnen, korrekturVerwerfen, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, type Ergebnis } from './aktionen'
+import { glossarFuer } from '@/lib/glossar'
+import { istZitat, praefixVon } from '@/lib/absatz-doc'
+import { freigeben, kommentarErledigt, kommentarNeu, korrekturBeginnen, korrekturVerwerfen, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, zwischenspeichern, type Ergebnis } from './aktionen'
+import { AbsatzEditor, type AbsatzApi, type Fokus, type FormatZustand } from './absatz-editor'
+import { festhalten, kannVor, kannZurueck, springen, verlaufStart, wann, type Stand, type Verlauf } from './sitzungsverlauf'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
 type Props = {
@@ -17,6 +22,8 @@ type Props = {
   freigabe: string | null; andere: { sprache: string; status: FassungStatus }[]
   pdf: { zustand: PdfZustand; id: string | null }
   korrektur: FassungStatus | null; ausgabe: number
+  /** automatisch gesicherter Zwischenstand, neuer als die gespeicherte Fassung */
+  zwischenstand: { titel: string; absaetze: string[]; am: string; von: string | null; eigen: boolean } | null
 }
 export type PdfZustand = 'aktuell' | 'veraltet' | 'hochgeladen' | 'keins'
 const PDF_TEXT: Record<PdfZustand, string> = {
@@ -35,21 +42,21 @@ function absatzVon(k: Kommentar, absaetze: string[]): number | null {
   return i >= 0 ? i : null
 }
 
-function Absatzfeld({ wert, onChange, gesperrt, label }: { wert: string; onChange: (v: string) => void; gesperrt: boolean; label: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null)
-  // Höhe an den Inhalt anpassen (für Browser ohne field-sizing)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = el.scrollHeight + 2 + 'px'
-  }, [wert])
-  return <textarea ref={ref} className="abs" value={wert} onChange={(e) => onChange(e.target.value)} readOnly={gesperrt} aria-label={label} rows={2} />
-}
+// Sitzungsverlauf: Momentaufnahme 1,5 s nach der letzten Änderung; Zwischenstand auf dem Server 3 s danach
+const FESTHALTEN_MS = 1500
+const SICHERN_MS = 3000
+const ohneMaus = (e: ReactMouseEvent) => e.preventDefault()
 
 export function Editor(p: Props) {
-  const [titel, setTitel] = useState(p.titel)
-  const [absaetze, setAbsaetze] = useState(p.absaetze)
+  // Start: wiederhergestellter Zwischenstand, sonst die gespeicherte Fassung (mindestens ein Absatz zum Schreiben)
+  const start = p.zwischenstand ?? { titel: p.titel, absaetze: p.absaetze }
+  const [titel, setTitel] = useState(start.titel)
+  const [absaetze, setAbsaetze] = useState(start.absaetze.length ? start.absaetze : [''])
+  // Refs spiegeln den neuesten Stand sofort (Tastenkürzel kommen schneller als das Neuzeichnen)
+  const titelRef = useRef(titel)
+  const absRef = useRef(absaetze)
+  const setzeTitel = (t: string) => { titelRef.current = t; setTitel(t) }
+  const setzeAbs = (a: string[]) => { absRef.current = a; setAbsaetze(a) }
   const [stand, setStand] = useState(p.stand)
   const [status, setStatus] = useState(p.status)
   const [korr, setKorr] = useState(p.korrektur)
@@ -121,9 +128,160 @@ export function Editor(p: Props) {
     }
   }
 
-  const text = absaetze.join('\n\n')
+  const text = absaetze.filter((a) => a.trim()).join('\n\n')
   const [gespeichert, setGespeichert] = useState({ titel: p.titel, text: p.absaetze.join('\n\n') })
   const ungespeichert = titel !== gespeichert.titel || text !== gespeichert.text
+
+  // ---------- Sitzungsverlauf (Rückgängig / Wiederherstellen) ----------
+  const [verlauf, setVerlauf] = useState<Verlauf>(() => {
+    const v = verlaufStart({ titel: p.titel, absaetze: p.absaetze }, Date.now(), p.zwischenstand ? 'Gespeicherte Fassung' : 'Sitzungsbeginn')
+    return p.zwischenstand ? festhalten(v, start, Date.now(), 'Zwischenstand wiederhergestellt') : v
+  })
+  const verlaufRef = useRef(verlauf)
+  const [verlaufOffen, setVerlaufOffen] = useState(false)
+  const festhaltenJetzt = useCallback(() => {
+    const v = festhalten(verlaufRef.current, { titel: titelRef.current, absaetze: absRef.current }, Date.now())
+    if (v !== verlaufRef.current) { verlaufRef.current = v; setVerlauf(v) }
+    return v
+  }, [])
+  useEffect(() => {
+    const t = setTimeout(festhaltenJetzt, FESTHALTEN_MS)
+    return () => clearTimeout(t)
+  }, [titel, absaetze, festhaltenJetzt])
+  const gehe = useCallback((pos: number) => {
+    const v = springen(festhaltenJetzt(), pos)
+    verlaufRef.current = v
+    setVerlauf(v)
+    const e: Stand = v.eintraege[v.pos]
+    titelRef.current = e.titel; setTitel(e.titel)
+    absRef.current = e.absaetze; setAbsaetze(e.absaetze)
+  }, [festhaltenJetzt])
+  const zurueck = useCallback(() => gehe(verlaufRef.current.pos - 1), [gehe])
+  const vor = useCallback(() => gehe(verlaufRef.current.pos + 1), [gehe])
+  // Uhr für „vor 5 s“ (erst nach dem Laden, sonst weicht das Server-HTML ab)
+  const [jetzt, setJetzt] = useState(0)
+  useEffect(() => {
+    setJetzt(Date.now())
+    const t = setInterval(() => setJetzt(Date.now()), 5000)
+    return () => clearInterval(t)
+  }, [])
+
+  // ---------- Absatz-Editoren ----------
+  const editoren = useRef(new Map<number, TiptapEditor>())
+  const [fokus, setFokus] = useState<Fokus | null>(null)
+  const fokusNr = useRef(0)
+  const [fmt, setFmt] = useState<(FormatZustand & { i: number }) | null>(null)
+  const [waehler, setWaehler] = useState<number | null>(null)
+  const api = useMemo<AbsatzApi>(() => ({
+    aendern(i, wert) {
+      const a = absRef.current
+      if (a[i] === wert) return
+      const n = a.slice(); n[i] = wert
+      setzeAbs(n)
+    },
+    teilen(i, vorher, nachher, dazwischen = []) {
+      festhaltenJetzt()
+      const n = absRef.current.slice()
+      n.splice(i, 1, vorher, ...dazwischen, nachher)
+      setzeAbs(n)
+      festhaltenJetzt()
+      setFokus({ i: i + 1 + dazwischen.length, pos: 'start', n: ++fokusNr.current })
+    },
+    verbinden(j) {
+      const a = absRef.current
+      if (j <= 0 || j >= a.length) return
+      festhaltenJetzt()
+      const ed = editoren.current.get(j - 1)
+      const pos = ed ? ed.state.doc.content.size - 1 : 'ende'
+      const n = a.slice()
+      n.splice(j - 1, 2, a[j - 1] + a[j].slice(praefixVon(a[j]).length))
+      setzeAbs(n)
+      festhaltenJetzt()
+      setFokus({ i: j - 1, pos, n: ++fokusNr.current })
+    },
+    wechseln(i, r) {
+      const j = i + r
+      if (j < 0 || j >= absRef.current.length) return
+      setFokus({ i: j, pos: r < 0 ? 'ende' : 'start', n: ++fokusNr.current })
+    },
+    rueckgaengig: () => zurueck(),
+    wiederherstellen: () => vor(),
+    ersteNennung(id, i) {
+      const g = glossarFuer(p.sprache)
+      if (absRef.current.some((a, j) => j !== i && g.finde(a).some((t) => t.eintrag.id === id))) return false
+      let da = false
+      editoren.current.get(i)?.state.doc.descendants((n) => { if (n.type.name === 'begriff' && n.attrs.id === id) da = true })
+      return !da
+    },
+    registrieren(i, ed) { if (ed) editoren.current.set(i, ed); else editoren.current.delete(i) },
+    zustand(i, z) { setFmt((alt) => (alt && alt.i === i && alt.kursiv === z.kursiv && alt.zitat === z.zitat ? alt : { i, ...z })) },
+    waehlerOeffnen: (i) => setWaehler(i),
+    festhalten: () => { festhaltenJetzt() },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [p.sprache, festhaltenJetzt, zurueck, vor])
+  const aktiverEditor = () => (fmt ? editoren.current.get(fmt.i) : undefined)
+  function zitatUmschalten() {
+    const ed = aktiverEditor()
+    if (!ed) return
+    const praefix = String(ed.state.doc.firstChild?.attrs.praefix ?? '')
+    ed.chain().focus().updateAttributes('paragraph', { praefix: istZitat(praefix) ? '' : '> ' }).run()
+  }
+
+  // ---------- Zwischenstand automatisch auf dem Server sichern ----------
+  const [gesichert, setGesichert] = useState({ titel: start.titel, text: start.absaetze.join('\n\n') })
+  const gesichertRef = useRef(gesichert)
+  const [sicherung, setSicherung] = useState<{ laeuft: boolean; am: number | null; fehler: string | null }>({ laeuft: false, am: p.zwischenstand ? Date.parse(p.zwischenstand.am) : null, fehler: null })
+  const sicherungLaeuft = useRef<Promise<void> | null>(null)
+  const sicherungsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const standRef = useRef(p.stand)
+  const nichtGesichert = titel !== gesichert.titel || text !== gesichert.text
+  const zwischenSichern = useCallback(async () => {
+    if (sicherungsTimer.current) { clearTimeout(sicherungsTimer.current); sicherungsTimer.current = null }
+    if (sicherungLaeuft.current) await sicherungLaeuft.current
+    const t = titelRef.current, x = absRef.current.filter((a) => a.trim()).join('\n\n')
+    if (t === gesichertRef.current.titel && x === gesichertRef.current.text) return
+    const stand0 = standRef.current
+    setSicherung((s) => ({ ...s, laeuft: true }))
+    sicherungLaeuft.current = (async () => {
+      try {
+        const r = await zwischenspeichern(p.fassungId, stand0, t, x)
+        if (r.ok) {
+          gesichertRef.current = { titel: t, text: x }
+          setGesichert(gesichertRef.current)
+          setSicherung({ laeuft: false, am: Date.now(), fehler: null })
+        } else if (standRef.current === stand0) {
+          setSicherung((s) => (s.fehler === r.fehler ? { ...s, laeuft: false } : { laeuft: false, am: s.am, fehler: r.fehler }))
+          setMeldung((m) => (m?.text === r.fehler ? m : { art: 'fehler', text: r.fehler }))
+        } else setSicherung((s) => ({ ...s, laeuft: false }))
+      } catch {
+        setSicherung((s) => ({ ...s, laeuft: false, fehler: 'Keine Verbindung zum Server.' }))
+      } finally {
+        sicherungLaeuft.current = null
+      }
+    })()
+    await sicherungLaeuft.current
+  }, [p.fassungId])
+  useEffect(() => {
+    if (!bearbeitbar || !nichtGesichert) return
+    sicherungsTimer.current = setTimeout(zwischenSichern, SICHERN_MS)
+    return () => { if (sicherungsTimer.current) clearTimeout(sicherungsTimer.current) }
+  }, [titel, text, bearbeitbar, nichtGesichert, zwischenSichern])
+  // beim Verlassen des Tabs sofort sichern
+  useEffect(() => {
+    const weg = () => { if (document.visibilityState === 'hidden' && bearbeitbar) void zwischenSichern() }
+    document.addEventListener('visibilitychange', weg)
+    return () => document.removeEventListener('visibilitychange', weg)
+  }, [bearbeitbar, zwischenSichern])
+  // Hinweis auf den wiederhergestellten Zwischenstand (Uhrzeit erst im Browser, wegen der Zeitzone)
+  const [zwHinweis, setZwHinweis] = useState<string | null>(null)
+  useEffect(() => {
+    const z = p.zwischenstand
+    if (!z) return
+    const d = new Date(z.am)
+    const heute = d.toDateString() === new Date().toDateString()
+    const zeit = heute ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+    setZwHinweis(`Zwischenstand von ${zeit}${z.von && !z.eigen ? ` (${z.von})` : ''} wiederhergestellt.`)
+  }, [p.zwischenstand])
 
   // Kommentare je Absatz
   const zuordnung = useMemo(() => {
@@ -141,21 +299,28 @@ export function Editor(p: Props) {
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen
   useEffect(() => {
-    const warnen = (e: BeforeUnloadEvent) => { if (ungespeichert && !ohneWarnung.current) e.preventDefault() }
+    const warnen = (e: BeforeUnloadEvent) => { if (ungespeichert && nichtGesichert && !ohneWarnung.current) e.preventDefault() }
     window.addEventListener('beforeunload', warnen)
     return () => window.removeEventListener('beforeunload', warnen)
-  }, [ungespeichert])
+  }, [ungespeichert, nichtGesichert])
 
   function auswerten(r: Ergebnis, ok: string) {
-    if (r.ok) { setStand(r.stand); setFertig(aktionRef.current); if (ok || r.hinweis) setMeldung({ art: 'ok', text: r.hinweis ? `${ok} ${r.hinweis}`.trim() : ok }) } else setMeldung({ art: 'fehler', text: r.fehler })
+    if (r.ok) { setStand(r.stand); standRef.current = r.stand; setFertig(aktionRef.current); if (ok || r.hinweis) setMeldung({ art: 'ok', text: r.hinweis ? `${ok} ${r.hinweis}`.trim() : ok }) } else setMeldung({ art: 'fehler', text: r.fehler })
     return r.ok
   }
 
   function sichern(danach?: (stand: string) => Promise<void>, key = 'speichern') {
     los(key, async () => {
-      const r = await speichern(p.fassungId, stand, titel, text)
+      // laufende automatische Sicherung abwarten, sonst meldet sie danach eine „fremde“ Änderung
+      if (sicherungsTimer.current) { clearTimeout(sicherungsTimer.current); sicherungsTimer.current = null }
+      if (sicherungLaeuft.current) await sicherungLaeuft.current
+      const r = await speichern(p.fassungId, standRef.current, titel, text)
       if (!auswerten(r, 'Gespeichert.') || !r.ok) return
       setGespeichert({ titel, text })
+      gesichertRef.current = { titel, text }
+      setGesichert(gesichertRef.current)
+      setSicherung({ laeuft: false, am: Date.now(), fehler: null })
+      setZwHinweis(null)
       if (status === 'ENTWURF') setStatus('IN_PRUEFUNG')
       if (status === 'FREIGEGEBEN' && r.stand !== stand) setPdf((x) => (x === 'aktuell' ? 'veraltet' : x))
       if (danach) await danach(r.stand)
@@ -231,11 +396,45 @@ export function Editor(p: Props) {
   return (
     <div className="ed">
       <div className={`ed-leiste${aktion ? ' beschaeftigt' : ''}`}>
+        {bearbeitbar && (
+          <div className="fmt" role="toolbar" aria-label="Bearbeiten">
+            <button type="button" className="fmt-b" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled={!kannZurueck(verlauf)} onMouseDown={ohneMaus} onClick={zurueck}>↶</button>
+            <span className="fmt-verlauf">
+              <button type="button" className="fmt-b fmt-pfeil" title="Verlauf dieser Sitzung" aria-label="Verlauf dieser Sitzung" aria-expanded={verlaufOffen}
+                disabled={verlauf.eintraege.length < 2} onMouseDown={ohneMaus} onClick={() => { festhaltenJetzt(); setJetzt(Date.now()); setVerlaufOffen(!verlaufOffen) }}>▾</button>
+              {verlaufOffen && (
+                <ul className="vl-liste" onMouseLeave={() => setVerlaufOffen(false)}>
+                  {verlauf.eintraege.map((e, i) => (
+                    <li key={i}>
+                      <button type="button" aria-current={i === verlauf.pos || undefined} className={i > verlauf.pos ? 'spaeter' : undefined}
+                        onMouseDown={ohneMaus} onClick={() => { gehe(i); setVerlaufOffen(false) }}>
+                        {i === 0 ? e.was : `${wann(e.zeit, jetzt || Date.now())} · ${e.was}`}
+                      </button>
+                    </li>
+                  )).reverse()}
+                </ul>
+              )}
+            </span>
+            <button type="button" className="fmt-b" title="Wiederherstellen (Strg+Y)" aria-label="Wiederherstellen" disabled={!kannVor(verlauf)} onMouseDown={ohneMaus} onClick={vor}>↷</button>
+            <span className="fmt-trenner" aria-hidden="true" />
+            <button type="button" className="fmt-b" title="Kursiv (Strg+I)" aria-label="Kursiv" aria-pressed={!!fmt?.kursiv} disabled={!fmt} onMouseDown={ohneMaus}
+              onClick={() => aktiverEditor()?.chain().focus().toggleItalic().run()}><i>I</i></button>
+            <button type="button" className="fmt-b" title="Zitatblock ein/aus" aria-label="Zitat" aria-pressed={!!fmt?.zitat} disabled={!fmt} onMouseDown={ohneMaus} onClick={zitatUmschalten}>❝</button>
+            <button type="button" className="fmt-b fmt-begriff" title="Fachbegriff aus dem Glossar einfügen" onMouseDown={ohneMaus}
+              onClick={() => setWaehler(waehler === null ? fmt?.i ?? 0 : null)}>+ Begriff</button>
+          </div>
+        )}
         <span className={`st st-${arb}`}>{korr ? `Korrektur · ${STATUS[korr]}` : STATUS[status]}</span>
         {p.ausgabe > 0 && <span className="pill" title="Interne Zählung: jede Freigabe ist eine Ausgabe">Ausgabe {p.ausgabe}{korr ? ` → ${p.ausgabe + 1}` : ''}</span>}
         {p.maschinell && <span className="pill">Übersetzung von Claude</span>}
         <span className="mut">{p.sprachname}</span>
-        {ungespeichert && <span className="ungesp">Nicht gespeichert</span>}
+        {bearbeitbar && (sicherung.fehler
+          ? <span className="ungesp" title={sicherung.fehler}>Nicht gespeichert</span>
+          : nichtGesichert || sicherung.laeuft
+            ? <span className="sich">Speichert …</span>
+            : sicherung.am && jetzt
+              ? <span className="sich" title={ungespeichert ? 'Automatisch als Zwischenstand gesichert. „Speichern“ legt eine Version im Verlauf an.' : 'Als Version gespeichert.'}>Gespeichert · {wann(sicherung.am, jetzt)}</span>
+              : null)}
         <span className="mut">Offene Kommentare: {offen}</span>
         <span className="platz" />
         {p.quelle && <button className="btn g" onClick={() => setQuelleZeigen(!quelleZeigen)}>{quelleZeigen ? 'Original ausblenden' : 'Original zeigen'}</button>}
@@ -300,6 +499,13 @@ export function Editor(p: Props) {
           </div>
         )}
       </div>
+      {zwHinweis && bearbeitbar && (
+        <p className="zw-hinweis">
+          {zwHinweis}{' '}
+          {verlauf.eintraege[0].was === 'Gespeicherte Fassung' && <button className="link" onClick={() => { gehe(0); setZwHinweis(null) }}>Gespeicherte Fassung laden</button>}{' '}
+          <button className="link" onClick={() => setZwHinweis(null)}>Ausblenden</button>
+        </p>
+      )}
       {!p.darf && <p className="hinweis-box">Nur lesen: Diese Sprache ist dir nicht zugeordnet.</p>}
       {p.darf && gesperrt && (
         <p className="hinweis-box">
@@ -319,14 +525,14 @@ export function Editor(p: Props) {
         <div className="ed-kopf">Kommentare</div>
 
         {quelleZeigen && p.quelle && <div className="quelle titelzeile" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}>{p.quelle.titel}</div>}
-        <input className="titel-feld" value={titel} onChange={(e) => setTitel(e.target.value)} readOnly={!bearbeitbar} aria-label="Titel" lang={p.sprache} dir={richtung(p.sprache)} />
+        <input className="titel-feld" value={titel} onChange={(e) => setzeTitel(e.target.value)} onBlur={festhaltenJetzt} readOnly={!bearbeitbar} aria-label="Titel" lang={p.sprache} dir={richtung(p.sprache)} />
         <div className="kom-spalte">{ohneAbsatz.map(kommentarKarte)}</div>
 
         {absaetze.map((a, i) => (
           <div className="zeile" key={i}>
             {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}><span className="nr">{i + 1}</span>{p.quelle.absaetze[i] ?? ''}</div>}
             <div lang={p.sprache} dir={richtung(p.sprache)}>
-              <Absatzfeld wert={a} gesperrt={!bearbeitbar} label={`Absatz ${i + 1}`} onChange={(v) => setAbsaetze((alt) => alt.map((x, j) => (j === i ? v : x)))} />
+              <AbsatzEditor index={i} wert={a} sprache={p.sprache} bearbeitbar={bearbeitbar} fokus={fokus?.i === i ? fokus : null} waehler={waehler === i} api={api} />
             </div>
             <div className="kom-spalte">
               {(zuordnung.get(i) ?? []).map(kommentarKarte)}

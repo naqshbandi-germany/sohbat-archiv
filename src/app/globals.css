@@ -174,9 +174,61 @@ button.link{background:none;border:0;padding:0;color:var(--cob);cursor:pointer;f
 .quelle.titelzeile,.titel-feld{font:700 20px/1.3 var(--tx)}
 .titel-feld{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:8px}
 .ed-gitter .zeile>div:nth-last-child(2){border-top:1px solid var(--line);padding:6px 0}
-textarea.abs{width:100%;font:17px/1.6 var(--tx);color:var(--ink);background:var(--bg);border:1px solid transparent;border-radius:8px;padding:4px 8px;resize:vertical;field-sizing:content;overflow:hidden}
-textarea.abs:hover{border-color:var(--line)}
-textarea.abs:focus{outline:2px solid var(--tq);border-color:transparent}
+/* Absatz-Editor (Tiptap): schlicht wie eine Textfläche, kein Textverarbeitungs-Look */
+.abs-feld{position:relative}
+.abs-tt{font:17px/1.6 var(--tx);color:var(--ink);background:var(--bg);border:1px solid transparent;border-radius:8px;padding:4px 8px;min-height:2.2em;white-space:pre-wrap;overflow-wrap:anywhere}
+.abs-tt p{margin:0}
+.abs-feld:hover .abs-tt[contenteditable=true]{border-color:var(--line)}
+.abs-tt.ProseMirror-focused{outline:2px solid var(--tq);border-color:transparent}
+.abs-tt:focus-visible{outline:2px solid var(--tq)}
+.abs-vorab{color:var(--mut)}
+/* Zitatblock wie auf der Website, Überschrift fett */
+.abs-tt p[data-praefix^=">"]{border-inline-start:3px solid var(--tq);padding-inline-start:14px;font-style:italic}
+.abs-tt p[data-praefix^="#"]{font-weight:700;font-size:1.1em}
+/* Glossarbegriff: geschützt, dezent hinterlegt */
+.gb{background:light-dark(#fbf3d2,#3b3519);border-radius:4px;padding:0 2px;box-shadow:inset 0 -1px 0 light-dark(#ecdf9f,#5d5330);cursor:pointer}
+.gb.ProseMirror-selectednode{outline:2px solid var(--tq);outline-offset:0}
+.abs-plus{position:absolute;inset-inline-end:-10px;top:4px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 15px/1 var(--ui);cursor:pointer;opacity:0;transition:opacity .15s;padding:0}
+.abs-feld:hover .abs-plus,.abs-feld:focus-within .abs-plus,.abs-plus:focus-visible{opacity:1}
+.abs-plus:hover{color:var(--ink);border-color:var(--mut)}
+.korr-hinweis{position:absolute;inset-inline-end:16px;bottom:-12px;z-index:6;display:flex;gap:6px;align-items:center;font:12.5px/1.2 var(--ui);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.08);animation:rein .15s ease-out}
+.korr-hinweis .link{padding:0;font-size:12.5px}
+.gb-pop{position:absolute;z-index:20;top:100%;inset-inline-start:0;min-width:220px;max-width:340px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:10px 12px;font:14px/1.45 var(--ui);color:var(--ink)}
+.gb-pop>b{font:600 16px/1.3 var(--tx)}
+.gb-pop>b.kursiv{font-style:italic}
+.gb-pop p{margin:6px 0}
+.gb-pop .btn.klein{min-height:30px;padding:4px 10px;font-size:13px}
+.gb-sprachen{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 4px}
+.gb-sprachen div{display:contents}
+.gb-sprachen dt{font-size:11.5px;color:var(--mut);font-weight:600;padding-top:2px}
+.gb-sprachen dd{margin:0}
+.kursiv{font-style:italic}
+.gb-waehler input{width:100%;font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.gb-waehler ul{list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto}
+.gb-waehler li>button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;border:0;background:none;color:var(--ink);font:15px/1.3 var(--tx);padding:6px 8px;border-radius:6px;cursor:pointer}
+.gb-waehler li>button small{font:12px var(--ui);color:var(--mut)}
+.gb-waehler li[aria-selected=true]>button{background:var(--soft)}
+.gb-waehler li.mut{padding:6px 8px}
+/* kleine Werkzeugleiste: Rückgängig, Verlauf, Wiederherstellen, Kursiv, Zitat, Begriff */
+.fmt{display:flex;align-items:center;gap:2px}
+.fmt-b{min-width:32px;height:32px;border:1px solid transparent;border-radius:7px;background:none;color:var(--ink);font:600 16px/1 var(--ui);cursor:pointer;padding:0 6px}
+.fmt-b:hover:not(:disabled){background:var(--soft);border-color:var(--line)}
+.fmt-b[aria-pressed=true]{background:var(--soft);border-color:var(--line);color:var(--cob)}
+.fmt-b:disabled{color:color-mix(in srgb,var(--ink) 28%,transparent);cursor:default}
+.fmt-b i{font:italic 700 17px/1 var(--tx)}
+.fmt-pfeil{min-width:18px;font-size:11px;padding:0 2px;margin-inline-start:-4px}
+.fmt-begriff{font-size:13.5px}
+.fmt-trenner{width:1px;height:20px;background:var(--line);margin:0 6px}
+.fmt-verlauf{position:relative}
+.vl-liste{position:absolute;top:calc(100% + 4px);inset-inline-start:-36px;z-index:20;list-style:none;margin:0;padding:4px;min-width:260px;max-height:340px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.vl-liste button{display:block;width:100%;text-align:start;border:0;background:none;color:var(--ink);font:13.5px/1.3 var(--ui);padding:6px 10px;border-radius:6px;cursor:pointer}
+.vl-liste button:hover{background:var(--soft)}
+.vl-liste button[aria-current]{font-weight:700}
+.vl-liste button[aria-current]::before{content:"✓ ";color:var(--tq)}
+.vl-liste button.spaeter{color:var(--mut)}
+.sich{color:var(--mut);font-size:14px}
+.zw-hinweis{color:var(--mut);font-size:14px;margin:4px 0}
+.zw-hinweis .link{font-size:14px}
 .kom-spalte{border-top:1px solid var(--line);padding:6px 0;display:grid;gap:8px;align-content:start}
 .ed-gitter>.kom-spalte{border-top:0}
 .kom{background:#fffbe6;border:1px solid #f0e2a6;border-radius:10px;padding:8px 10px;font-size:14px}

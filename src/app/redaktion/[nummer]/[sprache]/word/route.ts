@@ -108,7 +108,7 @@ export async function POST(req: Request, ctx: RouteContext<'/redaktion/[nummer]/
   const sha = createHash('sha256').update(bytes).digest('hex')
   await prisma.$transaction([
     ...(textNeu || titelNeu ? [
-      prisma.fassung.update({ where: { id: f.id }, data: korrektur ? { korrekturTitel: titel, korrekturText: text } : { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' as const }) } }),
+      prisma.fassung.update({ where: { id: f.id }, data: { zwischenTitel: null, zwischenText: null, zwischenAm: null, zwischenVonId: null, ...(korrektur ? { korrekturTitel: titel, korrekturText: text } : { titel, text, ...(f.status === 'ENTWURF' && { status: 'IN_PRUEFUNG' as const }) }) } }),
       prisma.fassungVersion.create({ data: { fassungId: f.id, titel, text, autorId: b.id, notiz: `Word: ${datei.name}`.slice(0, 200) } }),
     ] : []),
     prisma.kommentar.updateMany({ where: { id: { in: erledigen } }, data: { erledigt: true } }),
