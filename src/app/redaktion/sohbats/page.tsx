@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { adminNoetig } from '@/lib/auth'
-import { SPRACHEN, TEXTE } from '@/lib/i18n'
+import { TEXTE } from '@/lib/i18n'
 import { segen } from '@/components/segen'
+import { Sprachstand, SprachstandLegende } from './sprachstand'
 
 export const metadata = { title: 'Sohbats prüfen' }
 
@@ -27,6 +28,7 @@ export default async function SohbatsPruefen({ searchParams }: PageProps<'/redak
         <Link className={`chip${!alle ? ' aktiv' : ''}`} href="/redaktion/sohbats">Noch zu prüfen</Link>
         <Link className={`chip${alle ? ' aktiv' : ''}`} href="/redaktion/sohbats?alle=1">Alle</Link>
         <span className="mut">{liste.length} Sohbats</span>
+        <SprachstandLegende />
       </div>
       {liste.length === 0 ? <p className="mut">Alles geprüft.</p> : (
         <div className="tw">
@@ -45,7 +47,7 @@ export default async function SohbatsPruefen({ searchParams }: PageProps<'/redak
                     </td>
                     <td data-l="Sohbat">
                       <Link className="titel" href={`/redaktion/sohbats/${s.nummer}`}>{f ? segen(f.titel) : s.nummer}</Link><br />
-                      <small className="mut">{s.sprecher.name}{s.ort ? ` · ${s.ort.name}` : ''} · {SPRACHEN.filter((l) => s.fassungen.some((x) => x.sprache === l)).map((l) => l.toUpperCase()).join(' ')}</small>
+                      <small className="mut">{s.sprecher.name}{s.ort ? ` · ${s.ort.name}` : ''} · <Sprachstand fassungen={s.fassungen} original={s.originalsprachen} /></small>
                     </td>
                     <td data-l="Angaben">{s.angabenGeprueft ? <span className="st st-FREIGEGEBEN">Geprüft</span> : <span className="st st-ENTWURF">Offen</span>}{s.anlass === 'SONSTIGES' && !s.angabenGeprueft && <small className="mut"><br />Anlass unklar</small>}</td>
                     <td data-l="Schlagworte">{fest} bestätigt{offen > 0 && <>, <b>{offen} Vorschläge</b></>}</td>
