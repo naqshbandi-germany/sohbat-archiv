@@ -8,6 +8,7 @@ import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { richtung } from '@/lib/i18n'
 import { glossarFuer } from '@/lib/glossar'
+import { absatzVon } from '@/lib/kommentar-absatz'
 import { absatzZuDoc, istZitat, praefixVon } from '@/lib/absatz-doc'
 import { anWortgrenzen, kursivStellen, kursivVorschlaege, zerlegen } from '@/lib/kursiv-abgleich'
 import { freigeben, kommentarErledigt, kommentarNeu, korrekturBeginnen, korrekturVerwerfen, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, zwischenspeichern, type Ergebnis } from './aktionen'
@@ -29,18 +30,6 @@ type Props = {
 export type PdfZustand = 'aktuell' | 'veraltet' | 'hochgeladen' | 'keins'
 const PDF_TEXT: Record<PdfZustand, string> = {
   aktuell: 'PDF aktuell', veraltet: 'PDF veraltet: Text nach dem PDF geändert', hochgeladen: 'PDF vom Hochladen', keins: 'Noch kein PDF',
-}
-
-const glatt = (s: string) => s.replace(/[*_#>]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
-
-/** Ordnet einen Kommentar dem Absatz zu, in dem die kommentierte Stelle steht. */
-function absatzVon(k: Kommentar, absaetze: string[]): number | null {
-  if (k.absatz != null) return Math.min(k.absatz, absaetze.length - 1)
-  if (!k.zitat) return null
-  const z = glatt(k.zitat).slice(0, 60)
-  if (!z) return null
-  const i = absaetze.findIndex((a) => glatt(a).includes(z))
-  return i >= 0 ? i : null
 }
 
 // Sitzungsverlauf: Momentaufnahme 1,5 s nach der letzten Änderung; Zwischenstand auf dem Server 3 s danach
@@ -410,11 +399,16 @@ export function Editor(p: Props) {
   }, [p.zwischenstand])
 
   // Kommentare je Absatz
+  // zuletzt gefundener Absatz: hält den Kommentar an seinem Platz, während die Stelle umgeschrieben wird
+  const letzterAbsatz = useRef(new Map<string, number>())
   const zuordnung = useMemo(() => {
     const m = new Map<number | null, Kommentar[]>()
     for (const k of p.kommentare) {
       if (k.erledigt && !erledigteZeigen) continue
-      const i = absatzVon(k, absaetze)
+      const gefunden = absatzVon(k, absaetze)
+      if (gefunden != null) letzterAbsatz.current.set(k.id, gefunden)
+      const alt = letzterAbsatz.current.get(k.id)
+      const i = gefunden ?? (alt == null ? null : Math.min(alt, absaetze.length - 1))
       m.set(i, [...(m.get(i) ?? []), k])
     }
     return m
