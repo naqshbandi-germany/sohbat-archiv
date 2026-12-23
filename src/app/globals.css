@@ -153,6 +153,12 @@ table.stack .titel{font:600 16px/1.3 var(--tx);color:var(--ink)}
 .st-ENTWURF{background:#fff1e6;color:#9a4a12}
 .st-IN_PRUEFUNG{background:#e8f0fe;color:#2f5fc4}
 .st-FREIGEGEBEN{background:#e6f4ea;color:#185c37}
+/* Sprachkürzel: Original gerahmt, freigegeben dunkel, sonst grau */
+.spst{display:inline-flex;flex-wrap:wrap;gap:3px 7px;align-items:center;vertical-align:middle;color:var(--mut)}
+.spst>.frei{color:var(--ink);font-weight:700}
+.spst>.orig{border:1.5px solid var(--tq);border-radius:5px;padding:0 4px}
+.spst-legende{margin-inline-start:auto;font-size:13px}
+.spst-legende>span:not(:first-child){margin-inline-start:8px}
 button.link{background:none;border:0;padding:0;color:var(--cob);cursor:pointer;font:inherit;text-decoration:underline}
 @media (max-width:760px){
   table.stack thead{display:none}
