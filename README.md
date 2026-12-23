@@ -24,7 +24,7 @@ Technik: Next.js 16, Prisma 5, Postgres-Volltextsuche mit Wortstämmen je Sprach
 | `UPLOAD_SCHLUESSEL` | **geheim** | Schlüssel, mit dem der Sohbat-Skill hochlädt (mindestens 32 Zeichen) |
 | `NICHT_INDEXIEREN` | öffentlich | `1` = Suchmaschinen sollen die Seite nicht aufnehmen (vor dem Start) |
 
-Einrichtung auf Vercel mit Prisma Postgres und Übertragung der Daten: [docs/hosting.md](docs/hosting.md).
+Einrichtung auf Vercel mit Prisma Postgres (eigenes Prisma-Konto) und Übertragung der Daten: [docs/hosting.md](docs/hosting.md).
 
 ## Aufbau
 

@@ -13,13 +13,18 @@ PowerShell im Projektordner (dort, wo das Repo ausgecheckt ist). Docker Desktop 
 
 ## 2. Datenbank anlegen und verbinden
 
-1. Im neuen Projekt: **Storage → Create Database → Prisma Postgres**.
-2. Region **Frankfurt (eu-central-1)** wählen (die Website läuft ebenfalls in Frankfurt, siehe `vercel.json`).
-3. Name z. B. `sohbat-archiv`, Tarif nach Bedarf (Speicher: anfangs etwa 70 MB, pro Jahr kommen
-   einige hundert MB dazu, vor allem durch die PDFs).
-4. Mit dem Projekt verbinden, Umgebungen **Production und Preview** anhaken.
-   Vercel legt dabei `DATABASE_URL` an (**geheim**).
-5. **Deployments → letzter Build → Redeploy.** Jetzt legt der Build die Tabellen an
+Die Datenbank liegt im eigenen Prisma-Konto des Vereins (Starter-Tarif, console.prisma.io), nicht
+im Vercel-Marktplatz. Bis zum 21.12.2026 lief sie dort im Free-Tarif, bis das Zugriffslimit
+erreicht war; Umzug siehe unten.
+
+1. In der Prisma-Konsole eine Datenbank anlegen, Region **Frankfurt (eu-central-1)** (die Website
+   läuft ebenfalls in Frankfurt, siehe `vercel.json`). Speicher: anfangs etwa 70 MB, pro Jahr
+   kommen einige hundert MB dazu, vor allem durch die PDFs.
+2. Einen *Connection String* erzeugen (Connection pooling aus, beginnt mit `postgres://`) und sicher
+   ablegen; er wird nur einmal angezeigt.
+3. In Vercel unter **Settings → Environment Variables** `DATABASE_URL` anlegen: Typ „Secret“
+   (**geheim**), Wert ohne Anführungszeichen, Umgebungen **Production und Preview**.
+4. **Deployments → letzter Build → Redeploy.** Jetzt legt der Build die Tabellen an
    (`prisma migrate deploy`) und die Seite ist erreichbar, noch ohne Sohbats.
 
 ## 3. Weitere Umgebungsvariablen
@@ -35,9 +40,8 @@ die Variable löschen und neu deployen.
 
 ## 4. Daten übertragen
 
-Die Verbindung zur Online-Datenbank steht in Vercel unter **Storage → Datenbank → Connect / .env.local**
-(Wert von `DATABASE_URL`, beginnt mit `postgres://`). Diesen Wert **nicht** in Dateien, Mails oder Chats kopieren,
-nur direkt in PowerShell:
+Die Verbindung zur Online-Datenbank ist der Connection String aus Schritt 2 (beginnt mit `postgres://`).
+Diesen Wert **nicht** in Dateien, Mails oder Chats kopieren, nur direkt in PowerShell:
 
 ```powershell
 $env:ZIEL_DATABASE_URL = Read-Host "DATABASE_URL der Online-Datenbank"
@@ -73,7 +77,11 @@ und den angezeigten DNS-Eintrag (CNAME) beim Anbieter der Domain anlegen.
   Vorschau-Builds von Branches lassen die Datenbank unverändert.
 - **PDF-Größe:** Vercel liefert Antworten bis 4,5 MB aus. Das größte PDF hat derzeit 4,48 MB. Größere PDFs
   müssten vor dem Hochladen verkleinert werden, oder die Dateien kommen später in Vercel Blob.
-- **Sicherung:** Prisma Postgres sichert die Datenbank selbst. Zusätzlich kann man mit `pg_dump` jederzeit
+- **Umzug zwischen zwei Online-Datenbanken** (z. B. in ein anderes Prisma-Konto): mit `pg_dump`/`pg_restore`
+  über Docker, Zeilen je Tabelle vergleichen, dann `DATABASE_URL` in Vercel ersetzen und neu deployen.
+  Die Befehle stehen im Madrasa-Repo unter `docs/wissen/datenbank-umzug.md`. Anders als
+  `skripte/daten-uebertragen.sh` kopiert dieser Weg auch die Benutzer.
+- **Sicherung:** Prisma Postgres sichert die Datenbank selbst (Starter: täglich). Zusätzlich kann man mit `pg_dump` jederzeit
   eine lokale Kopie ziehen.
 
 ## E-Mail-Benachrichtigungen (Resend)
