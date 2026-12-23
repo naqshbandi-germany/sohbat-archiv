@@ -178,7 +178,7 @@ button.link{background:none;border:0;padding:0;color:var(--cob);cursor:pointer;f
 .quelle{font:16px/1.6 var(--tx);color:var(--mut);padding:10px 0 14px;border-top:1px solid var(--line)}
 .quelle .nr{display:inline-block;min-width:26px;font:12px var(--ui);color:var(--mut)}
 .quelle.titelzeile,.titel-feld{font:700 20px/1.3 var(--tx)}
-.titel-feld{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:8px}
+.titel-feld{align-self:start;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:8px}
 .ed-gitter .zeile>div:nth-last-child(2){border-top:1px solid var(--line);padding:6px 0}
 /* Absatz-Editor (Tiptap): schlicht wie eine Textfläche, kein Textverarbeitungs-Look */
 .abs-feld{position:relative}

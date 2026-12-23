@@ -151,11 +151,18 @@ export async function ordnerUebernehmen(o: UOrdner, notiz = 'Import aus dem Sohb
       where: { sohbatNummer_sprache: { sohbatNummer: n, sprache: e.sprache } },
       include: { versionen: { select: { autorId: true } } },
     })
-    if (alt && ((alt.status === 'FREIGEGEBEN' && !falsch.includes(e.sprache)) || alt.versionen.some((v) => v.autorId))) {
+    if (alt) await kommentareNachtragen(alt.id, e.kommentare)
+    // freigegeben, von der Redaktion gespeichert oder gerade in Arbeit (Zwischenstand): nicht überschreiben
+    if (alt && ((alt.status === 'FREIGEGEBEN' && !falsch.includes(e.sprache)) || alt.versionen.some((v) => v.autorId) || alt.zwischenText != null)) {
       erg.uebersprungen.push(e.sprache)
       continue
     }
     const titel = titelText(e.titel, n)
+    // unverändert: nichts neu anlegen, damit erledigte Kommentare erledigt bleiben
+    if (alt && alt.status !== 'FREIGEGEBEN' && alt.text === e.text && alt.titel === titel) {
+      const da = await prisma.kommentar.findMany({ where: { fassungId: alt.id, autorId: null }, select: { text: true } })
+      if (e.kommentare.every((k) => da.some((d) => d.text === k.text))) { erg.entwuerfe.push(e.sprache); continue }
+    }
     const daten = { titel, hinweis: e.hinweis, text: e.text, status: 'ENTWURF' as const, maschinell: true, freigegebenAm: null, freigegebenVonId: null }
     const fassung = await prisma.fassung.upsert({
       where: { sohbatNummer_sprache: { sohbatNummer: n, sprache: e.sprache } },
@@ -171,6 +178,13 @@ export async function ordnerUebernehmen(o: UOrdner, notiz = 'Import aus dem Sohb
     erg.entwuerfe.push(e.sprache)
   }
   return erg
+}
+
+/** Trägt bei Claudes Kommentaren ohne Textstelle die Stelle nach (früher ging sie bei Punkt-Kommentaren verloren). */
+async function kommentareNachtragen(fassungId: string, kommentare: UFassung['kommentare']) {
+  for (const k of kommentare) {
+    if (k.zitat) await prisma.kommentar.updateMany({ where: { fassungId, autorId: null, zitat: null, absatz: null, text: k.text }, data: { zitat: k.zitat } })
+  }
 }
 
 /** Speichert eine Datei, falls es sie (gleiche Prüfsumme) für die Sohbat noch nicht gibt. */
