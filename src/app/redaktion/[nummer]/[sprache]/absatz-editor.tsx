@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EditorContent, Extension, Node, mergeAttributes, useEditor, type Editor } from '@tiptap/react'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
@@ -8,7 +8,8 @@ import Text from '@tiptap/extension-text'
 import Italic from '@tiptap/extension-italic'
 import Bold from '@tiptap/extension-bold'
 import type { Mark, Node as PMNode } from '@tiptap/pm/model'
-import type { EditorView } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { SPRACHEN } from '@/lib/i18n'
 import { begriffIn, glossarFuer, type Glossar, type GlossarEintrag } from '@/lib/glossar'
 import { absatzZuDoc, docZuAbsatz, istZitat } from '@/lib/absatz-doc'
@@ -133,6 +134,53 @@ function schuetzen(view: EditorView, g: Glossar) {
   if (tr.docChanged) view.dispatch(tr.setMeta('schutz', true))
 }
 
+/** Bereich im Absatztext → Dokumentpositionen; angeschnittene Begriffe zählen ganz */
+function docBereich(k: Karte, start: number, ende: number) {
+  let s = start, e = ende - 1
+  while (s > 0 && k.vor[s] < 0) s--
+  while (e < k.nach.length - 1 && k.nach[e] < 0) e++
+  const von = k.vor[s], bis = k.nach[e]
+  return von >= 0 && bis > von ? { von, bis } : null
+}
+
+/** Setzt [start, ende) des Absatztexts kursiv („Kursiv aus Original übertragen“) */
+export function kursivSetzen(ed: Editor, start: number, ende: number) {
+  const b = docBereich(textKarte(ed.state.doc.firstChild!, 1), start, ende)
+  if (!b) return false
+  ed.view.dispatch(ed.state.tr.addMark(b.von, b.bis, ed.state.schema.marks.italic.create()))
+  return true
+}
+
+/** Absatztext und Auswahl darin; null, wenn nichts ausgewählt ist */
+export function auswahlImText(ed: Editor): { text: string; start: number; ende: number } | null {
+  const { from, to, empty } = ed.state.selection
+  if (empty) return null
+  const k = textKarte(ed.state.doc.firstChild!, 1)
+  const start = k.vor.findIndex((v) => v >= from)
+  let ende = k.nach.length
+  while (ende > 0 && (k.nach[ende - 1] < 0 || k.nach[ende - 1] > to)) ende--
+  return start >= 0 && start < ende ? { text: k.text, start, ende } : null
+}
+
+// Hervorhebung der vorgeschlagenen Stelle (nur Anzeige, nicht im Text)
+const markeKey = new PluginKey<DecorationSet>('marke')
+const MarkeAnzeigen = Extension.create({
+  name: 'marke',
+  addProseMirrorPlugins: () => [new Plugin<DecorationSet>({
+    key: markeKey,
+    state: {
+      init: () => DecorationSet.empty,
+      apply(tr, alt) {
+        const m = tr.getMeta(markeKey) as { von: number; bis: number } | 'weg' | undefined
+        if (m === 'weg') return DecorationSet.empty
+        if (m) return DecorationSet.create(tr.doc, [Decoration.inline(m.von, m.bis, { class: 'kt-marke' })])
+        return alt.map(tr.mapping, tr.doc)
+      },
+    },
+    props: { decorations: (state) => markeKey.getState(state) },
+  })],
+})
+
 const WORTENDE = /^[\s\p{P}\p{S}]$/u
 const IM_WORT = /^['’ʼ‘`´\-‐]$/u
 
@@ -147,6 +195,11 @@ type Props = {
   fokus: Fokus | null
   waehler: boolean
   api: AbsatzApi
+  /** Durchgang „Kursiv aus Original“ läuft: Klick auf einen Begriff öffnet dann kein Glossar */
+  durchgang: boolean
+  /** Fenster des Durchgangs, wenn er gerade in diesem Absatz steht, und die Stelle dazu (null: nicht gefunden) */
+  marke: { start: number; ende: number } | null
+  fenster: ReactNode
 }
 
 export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
@@ -173,6 +226,7 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
 
   const extensions = useMemo(() => [
     ...SCHEMA_ERWEITERUNGEN,
+    MarkeAnzeigen,
     Extension.create({
       name: 'steuerung',
       addKeyboardShortcuts() {
@@ -245,7 +299,7 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
         return from === to && korrigieren(view, from, text)
       },
       handleClickOn(view, _pos, node, nodePos) {
-        if (node.type.name !== 'begriff') return false
+        if (node.type.name !== 'begriff' || ctx.current.durchgang) return false
         const h = huelle.current?.getBoundingClientRect()
         const c = view.coordsAtPos(nodePos)
         if (h) setPopup({ pos: nodePos, id: String(node.attrs.id), x: c.left - h.left, y: c.bottom - h.top + 6 })
@@ -340,6 +394,31 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
     if (editor.isFocused) editor.commands.setTextSelection(Math.min(sel, editor.state.doc.content.size - 1))
   }, [editor, p.wert, g])
 
+  // Durchgang „Kursiv aus Original“: Stelle hervorheben und das Fenster darunter setzen
+  const [ort, setOrt] = useState<{ x: number; y: number } | null>(null)
+  const mStart = p.marke?.start, mEnde = p.marke?.ende, hatFenster = !!p.fenster
+  useLayoutEffect(() => {
+    if (!editor || !hatFenster) return
+    const view = editor.view
+    const b = mStart != null && mEnde != null ? docBereich(textKarte(view.state.doc.firstChild!, 1), mStart, mEnde) : null
+    view.dispatch(view.state.tr.setMeta(markeKey, b ?? 'weg'))
+    const setzen = () => {
+      const h = huelle.current?.getBoundingClientRect()
+      if (!h) return
+      // nicht gefunden: neben den Text (Kommentarspalte), damit man dort markieren kann; schmal: darunter
+      if (!b) return setOrt(window.innerWidth > 1000 ? { x: h.width + 14, y: 0 } : { x: 0, y: h.height + 4 })
+      const a = view.coordsAtPos(b.von), z = view.coordsAtPos(b.bis, -1)
+      const x = z.top > a.top + 4 ? 0 : a.left - h.left
+      setOrt({ x: Math.max(0, Math.min(x, h.width - 330)), y: z.bottom - h.top + 6 })
+    }
+    setzen()
+    window.addEventListener('resize', setzen)
+    return () => {
+      window.removeEventListener('resize', setzen)
+      if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(markeKey, 'weg'))
+    }
+  }, [editor, hatFenster, mStart, mEnde, p.wert])
+
   // Fokus auf Anforderung (nach Teilen, Verbinden, Pfeiltasten)
   useEffect(() => {
     const f = p.fokus
@@ -404,6 +483,7 @@ export const AbsatzEditor = memo(function AbsatzEditor(p: Props) {
           {p.bearbeitbar && <button type="button" className="btn g klein" onClick={() => entfernen(popup)}>Entfernen</button>}
         </div>
       )}
+      {p.fenster && ort && <div className="gb-pop kt-fenster" style={{ left: ort.x, right: 'auto', top: ort.y }}>{p.fenster}</div>}
       {p.waehler && p.bearbeitbar && <Waehler g={g} sprache={p.sprache} onWahl={einfuegen} onZu={() => { p.api.waehlerOeffnen(null); editor?.commands.focus() }} />}
     </div>
   )

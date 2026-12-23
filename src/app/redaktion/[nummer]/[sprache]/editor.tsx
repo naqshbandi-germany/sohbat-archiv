@@ -2,15 +2,16 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent as ReactMouseEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent as ReactMouseEvent } from 'react'
 import type { Editor as TiptapEditor } from '@tiptap/react'
 import type { FassungStatus } from '@prisma/client'
 import { STATUS_NAME as STATUS } from '@/lib/rollen'
 import { richtung } from '@/lib/i18n'
 import { glossarFuer } from '@/lib/glossar'
-import { istZitat, praefixVon } from '@/lib/absatz-doc'
+import { absatzZuDoc, istZitat, praefixVon } from '@/lib/absatz-doc'
+import { anWortgrenzen, kursivStellen, kursivVorschlaege, zerlegen } from '@/lib/kursiv-abgleich'
 import { freigeben, kommentarErledigt, kommentarNeu, korrekturBeginnen, korrekturVerwerfen, pdfNeu, speichern, vorlegen, zurueckgeben, zurueckziehen, zwischenspeichern, type Ergebnis } from './aktionen'
-import { AbsatzEditor, type AbsatzApi, type Fokus, type FormatZustand } from './absatz-editor'
+import { AbsatzEditor, auswahlImText, kursivSetzen, type AbsatzApi, type Fokus, type FormatZustand } from './absatz-editor'
 import { festhalten, kannVor, kannZurueck, springen, verlaufStart, wann, type Stand, type Verlauf } from './sitzungsverlauf'
 
 type Kommentar = { id: string; zitat: string | null; absatz: number | null; text: string; autor: string; erledigt: boolean; datum: string }
@@ -45,6 +46,38 @@ function absatzVon(k: Kommentar, absaetze: string[]): number | null {
 // Sitzungsverlauf: Momentaufnahme 1,5 s nach der letzten Änderung; Zwischenstand auf dem Server 3 s danach
 const FESTHALTEN_MS = 1500
 const SICHERN_MS = 3000
+/** Absatz des Originals mit Kursiv und Fett; `marke` hebt die Stelle des Durchgangs hervor */
+const OriginalAbsatz = memo(function OriginalAbsatz({ text, marke }: { text: string; marke: number | null }) {
+  const p = absatzZuDoc(text, null).content[0]
+  let pos = 0
+  return (
+    <span data-praefix={p.attrs.praefix || undefined} className={marke === 0 && istZitat(p.attrs.praefix) ? 'kt-marke' : undefined}>
+      {(p.content ?? []).map((k, i) => {
+        const t = k.type === 'text' ? k.text : k.attrs.text
+        const hier = pos === marke
+        pos += t.length
+        const art = k.marks?.[0]?.type
+        return art === 'italic' ? <em key={i} className={hier ? 'kt-marke' : undefined}>{t}</em> : art === 'bold' ? <strong key={i}>{t}</strong> : t
+      })}
+    </span>
+  )
+})
+
+/** Kursive Stelle des Originals mit etwas Text davor und danach */
+function umfeld(text: string, b: { start: number; ende: number }) {
+  const vor = text.slice(0, b.start), nach = text.slice(b.ende), mitte = text.slice(b.start, b.ende)
+  return (
+    <>
+      {vor.length > 32 ? `… ${vor.slice(-32).replace(/^\S*\s/, '')}` : vor}
+      <em>{mitte.length > 90 ? `${mitte.slice(0, 60)} … ${mitte.slice(-20)}` : mitte}</em>
+      {nach.length > 32 ? `${nach.slice(0, 32).replace(/\s\S*$/, '')} …` : nach}
+    </>
+  )
+}
+
+/** Durchgang „Kursiv aus Original“: Reihenfolge der Stellen (Index in kursivStellen) und wo er steht */
+type Durchgang = { folge: number[]; pos: number; gesetzt: number }
+
 const ohneMaus = (e: ReactMouseEvent) => e.preventDefault()
 
 export function Editor(p: Props) {
@@ -226,6 +259,99 @@ export function Editor(p: Props) {
     const praefix = String(ed.state.doc.firstChild?.attrs.praefix ?? '')
     ed.chain().focus().updateAttributes('paragraph', { praefix: istZitat(praefix) ? '' : '> ' }).run()
   }
+
+  // ---------- Kursiv aus dem Original übertragen ----------
+  const quelleAbs = p.quelle?.absaetze
+  const hatKursiv = useMemo(() => !!quelleAbs && kursivStellen(quelleAbs).length > 0, [quelleAbs])
+  const [gang, setGang] = useState<Durchgang | null>(null)
+  const [auswahl, setAuswahl] = useState<{ absatz: number; start: number; ende: number } | null>(null)
+  const gangAktiv = !!gang && bearbeitbar
+  const vorschlaege = useMemo(() => (gangAktiv && quelleAbs ? kursivVorschlaege(quelleAbs, absaetze, p.sprache) : null), [gangAktiv, quelleAbs, absaetze, p.sprache])
+  const schritt = gang && vorschlaege ? vorschlaege[gang.folge[gang.pos]] : null
+  const ktAbsatz = schritt ? auswahl?.absatz ?? schritt.vorschlag.absatz : null
+  const ktMarke = schritt ? auswahl ?? schritt.vorschlag.bereich : null
+  const ktKnopf = useRef<HTMLButtonElement>(null)
+  const perMaus = useRef(false)
+  function kursivStarten() {
+    if (!quelleAbs) return
+    const folge = kursivVorschlaege(quelleAbs, absRef.current, p.sprache).flatMap((v, i) => (v.vorschlag.schon ? [] : [i]))
+    if (!folge.length) return setMeldung({ art: 'ok', text: 'Alles, was im Original kursiv oder Zitat ist, ist es hier schon.' })
+    festhaltenJetzt()
+    setQuelleZeigen(true)
+    setWaehler(null)
+    setAuswahl(null)
+    setGang({ folge, pos: 0, gesetzt: 0 })
+  }
+  function kursivWeiter(gesetzt: boolean) {
+    if (!gang) return
+    if (auswahl) { const ed = editoren.current.get(auswahl.absatz); ed?.commands.setTextSelection(ed.state.selection.to) }
+    setAuswahl(null)
+    const n = gang.gesetzt + (gesetzt ? 1 : 0)
+    if (gang.pos + 1 < gang.folge.length) return setGang({ ...gang, pos: gang.pos + 1, gesetzt: n })
+    setGang(null)
+    const rest = gang.folge.length - n
+    setMeldung({ art: 'ok', text: `Durchgang beendet: ${n} übernommen${rest ? `, ${rest} übersprungen` : ''}.` })
+  }
+  function kursivUebernehmen() {
+    const ed = ktAbsatz == null ? undefined : editoren.current.get(ktAbsatz)
+    if (!ed || !ktMarke) return
+    if (schritt?.stelle.zitat) ed.commands.updateAttributes('paragraph', { praefix: '> ' })
+    else if (!kursivSetzen(ed, ktMarke.start, ktMarke.ende)) return
+    festhaltenJetzt()
+    kursivWeiter(true)
+  }
+  // Selbst markierter Text ersetzt den Vorschlag (erst beim Loslassen, sonst wandert das Fenster unter die Maus)
+  useEffect(() => {
+    if (!gangAktiv) return
+    const lesen = (e: Event) => setTimeout(() => {
+      for (const [i, ed] of editoren.current) {
+        if (!ed.isFocused) continue
+        const a = auswahlImText(ed)
+        const b = a && anWortgrenzen(a.text, a)
+        setAuswahl(b ? { absatz: i, ...b } : null)
+        perMaus.current = e.type === 'mouseup'
+      }
+    }, 0)
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setGang(null); setAuswahl(null) } }
+    document.addEventListener('keydown', esc)
+    document.addEventListener('mouseup', lesen)
+    document.addEventListener('keyup', lesen)
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('mouseup', lesen); document.removeEventListener('keyup', lesen) }
+  }, [gangAktiv])
+  // nach dem Markieren mit der Maus genügt Enter (mit der Tastatur bleibt der Cursor im Text)
+  useEffect(() => {
+    if (!auswahl || !perMaus.current) return
+    ktKnopf.current?.focus({ preventScroll: true })
+    document.querySelector('.kt-fenster')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [auswahl])
+  // Zur nächsten Stelle blättern; der Knopf bekommt den Fokus, damit Enter genügt
+  const gangPos = gang?.pos
+  useEffect(() => {
+    if (!gangAktiv) return
+    const t = setTimeout(() => {
+      const f = document.querySelector('.kt-fenster')
+      const ziel = f?.closest('.abs-feld')?.querySelector('.kt-marke') ?? f
+      const r = ziel?.getBoundingClientRect()
+      if (r && (r.top < 140 || r.bottom > window.innerHeight - 190)) window.scrollBy({ top: r.top - window.innerHeight * 0.4, behavior: 'smooth' })
+      ktKnopf.current?.focus({ preventScroll: true })
+    }, 60)
+    return () => clearTimeout(t)
+  }, [gangAktiv, gangPos])
+  const ktFenster = gang && schritt && (
+    <div role="dialog" aria-label="Kursiv aus Original übertragen" lang="de" dir="ltr">
+      <p className="kt-kopf">
+        <span>{gang.pos + 1} von {gang.folge.length}</span>
+        <button type="button" className="toast-zu" aria-label="Durchgang beenden" title="Beenden (Esc)" onMouseDown={ohneMaus} onClick={() => { setGang(null); setAuswahl(null) }}>×</button>
+      </p>
+      <p className="kt-original" lang={p.quelle!.sprache} dir={richtung(p.quelle!.sprache)}>{umfeld(zerlegen(quelleAbs![schritt.stelle.absatz]).text, schritt.stelle)}</p>
+      {!ktMarke && <p className="mut">Nicht gefunden. Du kannst die Stelle in der Übersetzung selbst markieren.</p>}
+      {ktMarke && !auswahl && schritt.vorschlag.art === 'vermutet' && <p className="mut">Vermutete Stelle. Passt sie nicht, markiere die richtige.</p>}
+      <div className="acts">
+        {ktMarke && <button ref={ktKnopf} type="button" className="btn klein" onMouseDown={ohneMaus} onClick={kursivUebernehmen}>{schritt.stelle.zitat ? 'Als Zitat setzen' : 'Kursiv setzen'}</button>}
+        <button ref={ktMarke ? undefined : ktKnopf} type="button" className="btn g klein" onMouseDown={ohneMaus} onClick={() => kursivWeiter(false)}>Überspringen</button>
+      </div>
+    </div>
+  )
 
   // ---------- Zwischenstand automatisch auf dem Server sichern ----------
   const [gesichert, setGesichert] = useState({ titel: start.titel, text: start.absaetze.join('\n\n') })
@@ -419,6 +545,10 @@ export function Editor(p: Props) {
             <span className="fmt-trenner" aria-hidden="true" />
             <button type="button" className="fmt-b" title="Kursiv (Strg+I)" aria-label="Kursiv" aria-pressed={!!fmt?.kursiv} disabled={!fmt} onMouseDown={ohneMaus}
               onClick={() => aktiverEditor()?.chain().focus().toggleItalic().run()}><i>I</i></button>
+            {hatKursiv && (
+              <button type="button" className="fmt-b fmt-begriff" title="Führt durch alle Stellen, die im Original kursiv sind, und setzt sie auf Bestätigung auch hier kursiv" aria-pressed={!!gang}
+                onMouseDown={ohneMaus} onClick={() => { if (gang) { setGang(null); setAuswahl(null) } else kursivStarten() }}>Kursiv aus Original</button>
+            )}
             <button type="button" className="fmt-b" title="Zitatblock ein/aus" aria-label="Zitat" aria-pressed={!!fmt?.zitat} disabled={!fmt} onMouseDown={ohneMaus} onClick={zitatUmschalten}>❝</button>
             <button type="button" className="fmt-b fmt-begriff" title="Fachbegriff aus dem Glossar einfügen" onMouseDown={ohneMaus}
               onClick={() => setWaehler(waehler === null ? fmt?.i ?? 0 : null)}>+ Begriff</button>
@@ -530,9 +660,10 @@ export function Editor(p: Props) {
 
         {absaetze.map((a, i) => (
           <div className="zeile" key={i}>
-            {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}><span className="nr">{i + 1}</span>{p.quelle.absaetze[i] ?? ''}</div>}
+            {quelleZeigen && p.quelle && <div className="quelle" lang={p.quelle.sprache} dir={richtung(p.quelle.sprache)}><span className="nr">{i + 1}</span><OriginalAbsatz text={p.quelle.absaetze[i] ?? ''} marke={schritt?.stelle.absatz === i ? schritt.stelle.start : null} /></div>}
             <div lang={p.sprache} dir={richtung(p.sprache)}>
-              <AbsatzEditor index={i} wert={a} sprache={p.sprache} bearbeitbar={bearbeitbar} fokus={fokus?.i === i ? fokus : null} waehler={waehler === i} api={api} />
+              <AbsatzEditor index={i} wert={a} sprache={p.sprache} bearbeitbar={bearbeitbar} fokus={fokus?.i === i ? fokus : null} waehler={waehler === i} api={api}
+                durchgang={gangAktiv} marke={ktAbsatz === i ? ktMarke : null} fenster={ktAbsatz === i ? ktFenster : null} />
             </div>
             <div className="kom-spalte">
               {(zuordnung.get(i) ?? []).map(kommentarKarte)}
