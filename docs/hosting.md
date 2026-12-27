@@ -69,6 +69,11 @@ und den angezeigten DNS-Eintrag (CNAME) beim Anbieter der Domain anlegen.
 
 ## Hinweise
 
+- **Zwischenspeicher:** Übersicht und Leseseiten werden zwischengespeichert, damit Aufrufe kaum CPU-Zeit kosten.
+  Änderungen über Redaktion, Admin-Bereich und Upload erscheinen sofort (`archivGeaendert` in `src/lib/speicher.ts`).
+  Wer direkt in die Online-Datenbank schreibt (SQL, `npm run import`), sieht die Änderung spätestens nach einem Tag
+  oder sofort, nachdem in der Redaktion die Angaben einer beliebigen Sohbat gespeichert wurden.
+- **Links:** `@/components/link` statt `next/link` verwenden. Next lädt sonst jeden sichtbaren Link vorab.
 - **Merge = Deploy:** Jeder Push auf `main` geht live. Migrationen laufen nur bei Production-Builds,
   Vorschau-Builds von Branches lassen die Datenbank unverändert.
 - **PDF-Größe:** Vercel liefert Antworten bis 4,5 MB aus. Das größte PDF hat derzeit 4,48 MB. Größere PDFs

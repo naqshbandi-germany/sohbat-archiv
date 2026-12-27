@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NUMMER, SPRACHE, uploadPruefen } from '@/lib/upload-zugang'
+import { archivGeaendert } from '@/lib/speicher'
 import { fehlendeDateien, nachUebernahme, ordnerUebernehmen } from '@/lib/uebernahme'
 
 export const maxDuration = 60
@@ -42,7 +43,11 @@ export async function POST(req: Request) {
   if (!d.success) return Response.json({ fehler: 'Ungültige Daten', details: d.error.issues.slice(0, 5) }, { status: 400 })
   const erg = await ordnerUebernehmen(d.data, 'Hochgeladen vom Sohbat-Skill')
   if (!erg) return Response.json({ fehler: 'Keine Fassung enthalten.' }, { status: 400 })
-  const fehlend = await fehlendeDateien(d.data.nummer, d.data.dateien)
-  const { zugeteilt } = await nachUebernahme([d.data.nummer])
-  return Response.json({ ...erg, fehlend, zugeteilt })
+  try {
+    const fehlend = await fehlendeDateien(d.data.nummer, d.data.dateien)
+    const { zugeteilt } = await nachUebernahme([d.data.nummer])
+    return Response.json({ ...erg, fehlend, zugeteilt })
+  } finally {
+    archivGeaendert() // erst zum Schluss: nachUebernahme ändert Titel und Angaben noch
+  }
 }

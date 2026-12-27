@@ -1,6 +1,8 @@
 import type { Anlass } from '@prisma/client'
+import { unstable_cache } from 'next/cache'
 import { prisma } from './prisma'
 import type { Sprache } from './i18n'
+import { ARCHIV, HALTBAR } from './speicher'
 
 export type Eintrag = {
   nummer: string
@@ -15,7 +17,8 @@ export type Eintrag = {
   schlagworte: { slug: string; name: Record<string, string> }[]
 }
 
-export async function alleEintraege(): Promise<Eintrag[]> {
+// Der Zwischenspeicher legt JSON ab, deshalb das Datum als Text
+const eintraegeLaden = unstable_cache(async () => {
   const rows = await prisma.sohbat.findMany({
     orderBy: { datum: 'desc' },
     select: {
@@ -29,13 +32,18 @@ export async function alleEintraege(): Promise<Eintrag[]> {
   return rows
     .filter((r) => r.fassungen.length > 0)
     .map((r) => ({
-      nummer: r.nummer, datum: r.datum, anlass: r.anlass, anlassZusatz: r.anlassZusatz, sprecher: r.sprecher, ort: r.ort,
+      nummer: r.nummer, datum: r.datum.toISOString(), anlass: r.anlass, anlassZusatz: r.anlassZusatz, sprecher: r.sprecher, ort: r.ort,
       originalsprachen: r.originalsprachen, dauerMinuten: r.dauerMinuten,
       titel: Object.fromEntries(r.fassungen.map((f) => [f.sprache, f.titel])),
       schlagworte: r.schlagworte.map(({ schlagwort: s }) => ({
         slug: s.slug, name: { de: s.de, en: s.en, tr: s.tr, fr: s.fr, it: s.it, es: s.es, ar: s.ar },
       })),
     }))
+}, ['archiv-eintraege'], { tags: [ARCHIV], revalidate: HALTBAR })
+
+/** Alle Sohbats mit mindestens einer freigegebenen Fassung, zwischengespeichert bis zur nächsten Änderung (archivGeaendert). */
+export async function alleEintraege(): Promise<Eintrag[]> {
+  return (await eintraegeLaden()).map((e) => ({ ...e, datum: new Date(e.datum) }))
 }
 
 /** Sprache, in der ein Eintrag angezeigt wird: Lesesprache, sonst Original, sonst erste vorhandene. */

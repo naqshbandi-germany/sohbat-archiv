@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { NUMMER, SPRACHE, uploadPruefen } from '@/lib/upload-zugang'
 import { dateiSpeichern } from '@/lib/uebernahme'
+import { archivGeaendert } from '@/lib/speicher'
 
 export const maxDuration = 60
 
@@ -27,5 +28,6 @@ export async function PUT(req: Request) {
   const sha256 = createHash('sha256').update(inhalt).digest('hex')
   if (p.get('sha256') && p.get('sha256') !== sha256) return Response.json({ fehler: 'Datei unvollständig übertragen (Prüfsumme).' }, { status: 400 })
   const neu = await dateiSpeichern(nummer, { name, art, sprache, sha256 }, inhalt)
+  if (neu && art === 'PDF') archivGeaendert()
   return Response.json({ neu, sha256 })
 }

@@ -6,6 +6,7 @@ import { Anlass } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { adminNoetig } from '@/lib/auth'
 import { SPRACHEN } from '@/lib/i18n'
+import { archivGeaendert } from '@/lib/speicher'
 import { alleVorschlaegeBerechnen, vorschlaegeBerechnen } from '@/lib/schlagwort-vorschlag'
 
 export type AngabenMeldung = { ok?: string; fehler?: string; nr?: number } | undefined
@@ -14,6 +15,7 @@ const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g
 
 function allesNeuLaden(nummer?: string) {
   // Archivliste, Filter und Leseseiten aller Sprachen
+  archivGeaendert()
   revalidatePath('/', 'layout')
   if (nummer) revalidatePath(`/redaktion/sohbats/${nummer}`)
 }

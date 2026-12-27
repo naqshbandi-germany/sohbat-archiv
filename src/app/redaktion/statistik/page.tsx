@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/link'
 import { prisma } from '@/lib/prisma'
 import { adminNoetig } from '@/lib/auth'
 import { SPRACHEN, TEXTE, type Sprache } from '@/lib/i18n'

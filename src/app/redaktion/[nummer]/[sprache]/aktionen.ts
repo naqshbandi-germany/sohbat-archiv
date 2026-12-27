@@ -6,6 +6,7 @@ import { aktuellerBenutzer, anmeldungNoetig } from '@/lib/auth'
 import { darfBearbeiten, darfFreigeben } from '@/lib/rollen'
 import { mailFreigegeben, mailVorgelegt, mailZurueckgegeben } from '@/lib/mail'
 import { pdfErzeugen } from '@/lib/pdf'
+import { archivGeaendert } from '@/lib/speicher'
 
 export type Ergebnis = { ok: true; stand: string; hinweis?: string } | { ok: false; fehler: string }
 
@@ -140,6 +141,7 @@ export async function freigeben(fassungId: string, stand: string): Promise<Ergeb
     }),
   ])
   const pdf = await pdfVersuchen(fassungId)
+  archivGeaendert()
   neuLaden(f.sohbatNummer, f.sprache)
   await mailFreigegeben(fassungId, b.id).catch((e) => console.error(e))
   return { ok: true, stand: neu.aktualisiertAm.toISOString(), hinweis: pdf }
@@ -162,6 +164,7 @@ export async function pdfNeu(fassungId: string, stand: string): Promise<Ergebnis
   if (f.aktualisiertAm.toISOString() !== stand) return { ok: false, fehler: 'Die Fassung wurde inzwischen geändert. Bitte neu laden.' }
   try {
     const r = await pdfErzeugen(fassungId)
+    archivGeaendert()
     neuLaden(f.sohbatNummer, f.sprache)
     return { ok: true, stand, hinweis: `PDF neu erzeugt (${Math.round(r.groesse / 1024)} KB).` }
   } catch (e) {
@@ -175,6 +178,7 @@ export async function zurueckziehen(fassungId: string): Promise<Ergebnis> {
   const { f } = await fassungMitRecht(fassungId, 'freigeben')
   if (f.korrekturText != null) return { ok: false, fehler: 'Bitte zuerst die laufende Korrektur freigeben oder verwerfen.' }
   const neu = await prisma.fassung.update({ where: { id: fassungId }, data: { status: 'IN_PRUEFUNG', freigegebenAm: null, freigegebenVonId: null } })
+  archivGeaendert()
   neuLaden(f.sohbatNummer, f.sprache)
   return { ok: true, stand: neu.aktualisiertAm.toISOString() }
 }
