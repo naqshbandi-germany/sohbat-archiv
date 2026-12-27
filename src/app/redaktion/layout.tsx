@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/link'
 import { SCHRIFTEN } from '@/lib/schriften'
 import { aktuellerBenutzer } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'

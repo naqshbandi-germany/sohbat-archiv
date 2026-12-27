@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { NUMMER, SPRACHE, uploadPruefen } from '@/lib/upload-zugang'
 import { pdfErzeugen, pdfMerkmal } from '@/lib/pdf'
-import { revalidatePath } from 'next/cache'
+import { archivGeaendert } from '@/lib/speicher'
 
 export const maxDuration = 60
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   if (!f) return Response.json({ ok: true, erzeugt: false })
   try {
     const r = await pdfErzeugen(f.id)
-    revalidatePath(`/${sprache}/${nummer}`)
+    archivGeaendert()
     return Response.json({ ok: true, erzeugt: true, kb: Math.round(r.groesse / 1024) })
   } catch (e) {
     console.error('PDF beim Upload', nummer, sprache, e)

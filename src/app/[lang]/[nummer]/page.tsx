@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
@@ -9,6 +9,13 @@ import { SPRACHEN, TEXTE, datumLang, istSprache, richtung, type Sprache } from '
 import { SohbatText } from '@/components/sohbat-text'
 import { segen } from '@/components/segen'
 import { Vorschaubild } from '@/components/vorschaubild'
+
+// Leseseiten werden beim ersten Aufruf erzeugt und dann fertig ausgeliefert, bis sich etwas ändert
+// (archivGeaendert in lib/speicher.ts) oder ein Tag vergangen ist (hier muss eine feste Zahl stehen).
+export const revalidate = 86400
+export function generateStaticParams() {
+  return []
+}
 
 const laden = cache((nummer: string) =>
   prisma.sohbat.findUnique({
@@ -37,7 +44,8 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[nummer]'>
 export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
   const { lang, nummer } = await params
   if (!istSprache(lang)) notFound()
-  const s = await laden(nummer)
+  // alleEintraege auch vor notFound: Die Seite trägt dadurch die Marke ARCHIV und erscheint nach der Freigabe sofort
+  const [s, alle] = await Promise.all([laden(nummer), alleEintraege()])
   if (!s || !s.fassungen.length) notFound()
   const t = TEXTE[lang]
   const titel = Object.fromEntries(s.fassungen.map((f) => [f.sprache, f.titel]))
@@ -48,7 +56,6 @@ export default async function Lesen({ params }: PageProps<'/[lang]/[nummer]'>) {
   const andere = s.dateien.filter((d, i) => d !== pdf && d.sprache && d.sprache !== l && titel[d.sprache] && s.dateien.findIndex((x) => x.sprache === d.sprache) === i)
 
   const meineTags = s.schlagworte.map((x) => x.schlagwort.slug)
-  const alle = await alleEintraege()
   const aehnlich = alle
     .filter((e) => e.nummer !== s.nummer)
     .map((e) => ({ e, n: e.schlagworte.filter((x) => meineTags.includes(x.slug)).length * 2 + (e.sprecher.slug === s.sprecher.slug ? 0.5 : 0) + (e.anlass === s.anlass ? 0.3 : 0) }))

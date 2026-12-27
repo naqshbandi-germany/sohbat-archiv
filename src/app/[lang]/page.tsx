@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/link'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { alleEintraege, anzeigeSprache, FILTER_SCHLUESSEL, MARKE, passt, volltextSuche, werte, type Eintrag, type Filter } from '@/lib/archiv'

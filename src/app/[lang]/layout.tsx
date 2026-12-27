@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import Link from '@/components/link'
 import { Suspense } from 'react'
 import { SCHRIFTEN } from '@/lib/schriften'
 import { SPRACHEN, TEXTE, istSprache, richtung } from '@/lib/i18n'
