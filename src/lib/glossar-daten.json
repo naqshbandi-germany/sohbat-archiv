@@ -1136,5 +1136,45 @@
    "Quraisch",
    "Quraish"
   ]
+ },
+ {
+  "id": "thawab",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Thawab",
+   "en": "thawab",
+   "tr": "sevap",
+   "ar": "ثواب"
+  },
+  "varianten": [
+   "Sawab",
+   "Thawaab"
+  ]
+ },
+ {
+  "id": "ilm",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Ilm",
+   "en": "ilm",
+   "tr": "ilim",
+   "ar": "علم"
+  },
+  "varianten": [
+   "Ilim"
+  ]
+ },
+ {
+  "id": "fard",
+  "kursiv": true,
+  "begriffe": {
+   "de": "Fard",
+   "en": "fard",
+   "tr": "farz",
+   "ar": "فرض"
+  },
+  "varianten": [
+   "Fardh"
+  ]
  }
 ]
